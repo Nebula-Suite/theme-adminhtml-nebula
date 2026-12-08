@@ -1,6 +1,6 @@
 /**
  * Stylelint over the admin theme's css/source, the storefront's config
- * (Nebula-Suite/nebula-frontend, packages/magento2-theme-frontend-nft/web/stylelint.config.js)
+ * (Nebula-Suite/nebula-frontend, packages/magento2-theme-storefront/web/stylelint.config.js)
  * plus two counted rules at the end.
  *
  * The gate exists to catch what a build cannot: parse-level mistakes, unknown
