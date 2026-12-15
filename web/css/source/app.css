@@ -25,8 +25,15 @@
 @source "../../ts/**/*.ts";
 @source not "../../ts/__tests__/**";
 @import "./safelist.css";
-@source "../../../../../../../code/Nebula/**/*.{phtml,php,js,json}";
-/* The code/ scan above is an ADMIN scan, so bound it to admin surfaces.
+/* The module packages beside this theme in the monorepo's src/ (what code/Nebula held before
+   the consolidation). nebula-admin-skins and module-nebula-ui-bridge also live in src/ but are
+   separately installed packages this stylesheet has never scanned: admin-skins is not matched,
+   and the bridge is excluded below. */
+@source "../../../../module-*/**/*.{phtml,php,js,json}";
+@source "../../../../nebula-module-upgrade/**/*.{phtml,php,js,json}";
+@source "../../../../magento2-nebula-theme-switcher/**/*.{phtml,php,js,json}";
+@source not "../../../../module-nebula-ui-bridge/**";
+/* The module scan above is an ADMIN scan, so bound it to admin surfaces.
    Class tokens live in PHP outside view/ (Block/Config/Form/*, menu renderers,
    AppendLegacyMenuSwitcher's px-3), so the includes must stay module-wide and
    the boundary is drawn by exclusion instead — the same idiom the NFT theme
@@ -43,16 +50,16 @@
    indistinguishable from live markup. The dropped name is deliberately not
    written here, in any spelling, for the same prose reason; it is in the pull
    request that added these exclusions. */
-@source not "../../../../../../../code/Nebula/**/view/frontend/**";
-@source not "../../../../../../../code/Nebula/**/view/base/**";
-@source not "../../../../../../../code/Nebula/**/Test/**";
+@source not "../../../../**/view/frontend/**";
+@source not "../../../../**/view/base/**";
+@source not "../../../../**/Test/**";
 /* Scanning STOPS at this package. Third-party modules, app/code and a merchant
    child theme are compiled by `npm run build:css:project`, which writes to a
    child theme instead of here — see build-css.mjs for why they cannot simply be
    @source lines in this file.
 
-   The `code/Nebula/**` line above is load-bearing in THIS repository and must
-   stay. Five adminhtml templates under it use utilities this stylesheet has to
+   The module lines above (`code/Nebula/**` before the move to src/) are load-bearing in
+   THIS repository and must stay. Five adminhtml templates under it use utilities this stylesheet has to
    generate — AdminNebulaThemeSwitcher's two sidebar variants and NebulaPasskey's
    three two-factor screens (tfa/auth, tfa/configure, tfa/select) — measured
    2026-09-12: flex, text-sm, rounded-lg, px-4, py-2, font-semibold,

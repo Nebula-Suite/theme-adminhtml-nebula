@@ -4,7 +4,7 @@ import * as path from 'path';
 /**
  * Vitest for the Nebula Pro packages.
  *
- *   npm run test:pro          (from design/adminhtml/Nebula/backend/web)
+ *   npm run test:pro          (from src/theme-adminhtml-nebula/web)
  *
  * WHY THIS FILE EXISTS
  *
@@ -34,9 +34,9 @@ import * as path from 'path';
 export default defineConfig({
     test: {
         globals: true,
-        // The directory the Pro packages sit in, beside this one: six levels up from
-        // design/adminhtml/Nebula/backend/web is the package root's own parent.
-        root: path.resolve(__dirname, '../../../../../..'),
+        // The directory the Pro packages sit in, beside this one: four levels up from
+        // src/theme-adminhtml-nebula/web is the monorepo root's own parent.
+        root: path.resolve(__dirname, '../../../..'),
         include: [
             // Pro packages that are their own repository, checked out beside this one.
             '*/code/*/*/view/adminhtml/web/js/__tests__/**/*.test.js',
@@ -45,6 +45,8 @@ export default defineConfig({
             // `passWithNoTests` turned that into a green run — the whole Nebula Content
             // editor, the most-used Pro surface, went ungated from the day it moved.
             '*/packages/*/code/*/*/view/adminhtml/web/js/__tests__/**/*.test.js',
+            // Nebula-Suite/pro, which replaces nebula-pro, keeps each package flat under src/.
+            'pro/src/*/view/adminhtml/web/js/__tests__/**/*.test.js',
         ],
         passWithNoTests: true,
     },

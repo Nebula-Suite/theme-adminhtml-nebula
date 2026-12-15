@@ -99,8 +99,8 @@ if (!existsSync(entry)) {
 // these modules live in sibling packages, so use the project scan instead of
 // silently replacing the complete shipped stylesheet with a partial one.
 if (!project && entry === resolve('css/source/app.css')
-    && !existsSync(resolve(dirname(entry), '../../../../../../../code/Nebula/Core/composer.json'))) {
-    console.error('[css] Packaged builds require the Nebula-Admin monorepo with code/Nebula.');
+    && !existsSync(resolve(dirname(entry), '../../../../module-nebula/composer.json'))) {
+    console.error('[css] Packaged builds require the Nebula-Suite/admin monorepo with its src/ packages.');
     console.error('[css] Installed themes already contain compiled assets. For customisations use --project --out <child-theme>/web/css/dist/app.css.');
     process.exit(1);
 }

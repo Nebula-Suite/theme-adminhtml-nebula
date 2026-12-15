@@ -9,7 +9,8 @@ const outDir = join(__dirname, 'js', 'dist');
 
 /*
  * This package used to emit two bundles OUTSIDE itself, into
- * code/Nebula/EmailTemplateEditor/view/adminhtml/web: the block builder's JS and CSS.
+ * code/Nebula/EmailTemplateEditor/view/adminhtml/web (now src/module-nebula-email-template-editor):
+ * the block builder's JS and CSS.
  * On 2026-08-24 the builder moved to nebula/module-email-block-builder, which has its
  * own esbuild build and emits into its own web/. Nothing about the builder is this package's
  * concern any more. Same boundary D37 drew for the dashboard and 2026-08-12 drew for the
@@ -148,7 +149,7 @@ const sharedOptions = {
     treeShaking: true,
 };
 
-// Module-scoped outputs (code/Nebula/EmailTemplateEditor/view/adminhtml/web/…) are committed,
+// Module-scoped outputs (src/<module-package>/view/adminhtml/web/…) are committed,
 // unminified assets — independent of --watch/prod and of SOURCEMAPS, they never minify and never
 // emit a .map file.
 /*
@@ -161,8 +162,8 @@ const moduleBanner = [
     '/*',
     ' * GENERATED FILE - DO NOT EDIT.',
     ' *',
-    ' * Built from a TypeScript entry in design/adminhtml/Nebula/backend/web/ts/ by',
-    ' * design/adminhtml/Nebula/backend/web/build.mjs (npm run build, in that directory).',
+    ' * Built from a TypeScript entry in src/theme-adminhtml-nebula/web/ts/ by',
+    ' * src/theme-adminhtml-nebula/web/build.mjs (npm run build, in that directory).',
     ' * Edit the TypeScript and rebuild; an edit here is overwritten and is not typechecked,',
     ' * not unit tested, and not seen by review.',
     ' *',
@@ -218,21 +219,19 @@ const moduleCssOptions = {
 const knownDuplicateBundles = new Set([]);
 
 function assertOneBundlePerName() {
-    const codeRoot = join(__dirname, '../../../../../code');
-    if (!existsSync(codeRoot)) {
-        throw new Error('[nebula] bundle-name gate: code/ not found, so it checked nothing');
+    // The monorepo's src/, which holds this theme and every module package beside it.
+    const srcRoot = join(__dirname, '../..');
+    if (!existsSync(join(srcRoot, 'module-nebula'))) {
+        throw new Error('[nebula] bundle-name gate: src/ module packages not found, so it checked nothing');
     }
 
-    /** basename -> module, for every .js a module ships at view/adminhtml/web/js/ */
+    /** basename -> package directory, for every .js a module ships at view/adminhtml/web/js/ */
     const inModules = new Map();
-    for (const vendor of readdirSync(codeRoot)) {
-        if (!statSync(join(codeRoot, vendor)).isDirectory()) continue;
-        for (const mod of readdirSync(join(codeRoot, vendor))) {
-            const jsDir = join(codeRoot, vendor, mod, 'view/adminhtml/web/js');
-            if (!statSync(join(codeRoot, vendor, mod)).isDirectory() || !existsSync(jsDir)) continue;
-            for (const file of readdirSync(jsDir)) {
-                if (file.endsWith('.js')) inModules.set(file, `${vendor}_${mod}`);
-            }
+    for (const pkg of readdirSync(srcRoot)) {
+        const jsDir = join(srcRoot, pkg, 'view/adminhtml/web/js');
+        if (!statSync(join(srcRoot, pkg)).isDirectory() || !existsSync(jsDir)) continue;
+        for (const file of readdirSync(jsDir)) {
+            if (file.endsWith('.js')) inModules.set(file, pkg);
         }
     }
 

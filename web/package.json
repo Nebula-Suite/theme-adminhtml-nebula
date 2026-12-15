@@ -24,13 +24,13 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Nebula-Suite/nebula-admin.git"
+    "url": "git+https://github.com/Nebula-Suite/admin.git"
   },
   "keywords": [],
   "author": "Qoliber",
   "license": "SEE LICENSE IN LICENSE.md",
   "bugs": {
-    "url": "https://github.com/Nebula-Suite/nebula-admin/issues"
+    "url": "https://github.com/Nebula-Suite/admin/issues"
   },
   "homepage": "https://qoliber.com",
   "dependencies": {

@@ -1,7 +1,7 @@
 /**
  * Nebula admin — public JavaScript types.
  *
- * GENERATED from design/adminhtml/Nebula/backend/web/ts/types.ts by build-types.mjs; do not edit.
+ * GENERATED from src/theme-adminhtml-nebula/web/ts/types.ts by build-types.mjs; do not edit.
  * `npm run build:types` regenerates it, `npm test` fails when it is stale.
  *
  * What a third-party module may rely on: `window.Nebula` (validation, confirm/prompt/upsell,
