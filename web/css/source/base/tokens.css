@@ -130,16 +130,16 @@
    * reading as green, which is the whole point of a semantic colour. 50% clears
    * all sixty-three skin-and-role combinations with the tightest at 5.41:1.
    *
-   * Warning is the exception in light mode: amber is too bright to be text on its own tint
-   * (2:1 to 4:1). It leans 55% toward the skin's text color, which darkens it on a light
-   * surface and brightens it on high-contrast's dark one.
+   * In light mode all four lean toward the skin's text color, which darkens the colour on a
+   * light surface and brightens it on a dark-only skin. Success, error and info take 60%,
+   * the least that clears 4.5:1 on every skin, also on their own 14% tint. Warning keeps 55%.
    */
   --nebula-ink-success: light-dark(
-    var(--nebula-color-success),
+    color-mix(in srgb, var(--nebula-color-success), var(--nebula-text-primary) 60%),
     color-mix(in srgb, var(--nebula-color-success), white 50%)
   );
   --nebula-ink-error: light-dark(
-    var(--nebula-color-error),
+    color-mix(in srgb, var(--nebula-color-error), var(--nebula-text-primary) 60%),
     color-mix(in srgb, var(--nebula-color-error), white 50%)
   );
   --nebula-ink-warning: light-dark(
@@ -147,7 +147,7 @@
     color-mix(in srgb, var(--nebula-color-warning), white 50%)
   );
   --nebula-ink-info: light-dark(
-    var(--nebula-color-info),
+    color-mix(in srgb, var(--nebula-color-info), var(--nebula-text-primary) 60%),
     color-mix(in srgb, var(--nebula-color-info), white 50%)
   );
 
