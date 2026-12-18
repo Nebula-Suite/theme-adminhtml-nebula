@@ -272,12 +272,6 @@ $addressXData = function (string $scope, bool $sameAsBilling = false) use ($bloc
 
         <aside id="nebula-order-rail" class="nebula-order-rail">
             <?= $block->getChildHtml('nebula.summary') ?>
-
-            <?php if ($block->getCustomerId()): ?>
-                <div class="customer-current-activity" id="order-sidebar" hidden>
-                    <?= $block->getChildHtml('sidebar') ?>
-                </div>
-            <?php endif; ?>
         </aside>
     </div>
 

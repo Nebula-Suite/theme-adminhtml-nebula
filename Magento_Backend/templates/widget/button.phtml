@@ -84,6 +84,11 @@ if (!$isSaveButton) {
     if (preg_match('/\$\(\s*([\'"])(.+?)\1\s*\)\s*\.submit\(\s*\)/', $onclickAttr, $m)) {
         $isSaveButton = true;
         $formTarget = $m[2];
+    } elseif (preg_match('/^\s*order\.submit\(\s*\)\s*;?\s*$/', $onclickAttr)) {
+        // Create Order's toolbar Submit Order. The order form is #edit_form, and Nebula's summary
+        // rail submits that same form with a plain submit button, so both go through one path.
+        $isSaveButton = true;
+        $formTarget = 'edit_form';
     }
 }
 
@@ -130,8 +135,36 @@ if (!$isSaveButton) {
     }
 }
 
-$navUrl = '';
+// The SIXTH shape: confirm, then navigate or post. `deleteConfirm('<message>', '<url>')` and its
+// alias `confirmSetLocation`, optionally with `{data: {}}` as a third argument, which makes core
+// POST instead of navigate. Create Order's Cancel, the sales documents' Send Email and every
+// generic form container's Delete ask for it. The message reaches PHP already passed through
+// escapeJs (and usually escapeHtml), so it is decoded back to text here and escaped once, for the
+// attribute. `components/confirm-action.ts` binds the attributes by delegation.
+$confirmMessage = '';
+$confirmUrl = '';
+$confirmPost = false;
 if (!$isSaveButton && $reloadArea === '') {
+    if (preg_match(
+        '/^\s*(?:deleteConfirm|confirmSetLocation)\(\s*'
+        . '([\'"])((?:\\\\.|(?!\1).)*)\1\s*,\s*'
+        . '([\'"])((?:\\\\.|(?!\3).)*)\3\s*'
+        . '(,\s*\{\s*data\s*:\s*\{\s*\}\s*\}\s*)?\)\s*;?\s*$/s',
+        (string) $block->getOnclick(),
+        $m
+    )) {
+        $decodeJs = static function (string $literal): string {
+            $decoded = json_decode('"' . str_replace(["\\'", '"'], ["'", '\\"'], $literal) . '"');
+            return is_string($decoded) ? $decoded : $literal;
+        };
+        $confirmMessage = html_entity_decode($decodeJs($m[2]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $confirmUrl = $decodeJs($m[4]);
+        $confirmPost = isset($m[5]) && $m[5] !== '';
+    }
+}
+
+$navUrl = '';
+if (!$isSaveButton && $reloadArea === '' && $confirmUrl === '') {
     $onclick = (string) $block->getOnclick();
     if (preg_match('/^\s*setLocation\(\s*([\'"])(.*?)\1\s*\)\s*;?\s*$/', $onclick, $m)) {
         $navUrl = $m[2];
@@ -182,7 +215,7 @@ $nebulaIsDeveloper = \Magento\Framework\App\ObjectManager::getInstance()
 $droppedAttr = '';
 if ($nebulaIsDeveloper) {
     $droppedOnclick = trim((string) $block->getOnclick());
-    if ($isSaveButton || $navUrl !== '' || $reloadArea !== '') {
+    if ($isSaveButton || $navUrl !== '' || $reloadArea !== '' || $confirmUrl !== '') {
         $droppedOnclick = '';
     }
 
@@ -206,6 +239,10 @@ if ($nebulaIsDeveloper) {
 $reloadAttr = $reloadArea === '' ? '' : ' data-nebula-reload-area="'
     . $block->escapeHtmlAttr($reloadArea) . '" data-nebula-reload-url="'
     . $block->escapeHtmlAttr($reloadUrl) . '"';
+
+$confirmAttr = $confirmUrl === '' ? '' : ' data-nebula-confirm-url="' . $block->escapeHtmlAttr($confirmUrl)
+    . '" data-nebula-confirm-message="' . $block->escapeHtmlAttr($confirmMessage) . '"'
+    . ($confirmPost ? ' data-nebula-confirm-post' : '');
 ?>
 <?= $block->getBeforeHtml() ?>
 <?php if ($navUrl !== '' && !$block->getDisabled()): ?>
@@ -226,6 +263,7 @@ $reloadAttr = $reloadArea === '' ? '' : ' data-nebula-reload-area="'
         <?= /* @noEscape */ $fieldAttr ?>
         <?= /* @noEscape */ $disabled ?>
         <?= /* @noEscape */ $reloadAttr ?>
+        <?= /* @noEscape */ $confirmAttr ?>
         <?= /* @noEscape */ $droppedAttr ?>
         <?= /* @noEscape */ $block->getUiId() ?>>
     <span><?= /* @noEscape */ $label ?></span>

@@ -23,6 +23,7 @@ import { registerInlineFormManager } from './components/inline-form-manager';
 import { registerLegacyRowNav } from './components/legacy-row-nav';
 import { registerRecordManager } from './components/record-manager';
 import { installReloadArea } from './components/reload-area';
+import { installConfirmAction } from './components/confirm-action';
 import { registerRecordSelector } from './components/record-selector';
 import { registerPostAction, restoreOrderCreatePosition } from './util/admin-post';
 import { registerReviewModal } from './components/review-modal';
@@ -101,6 +102,8 @@ installLegacyFormValidate();
 // Core's partial-reload buttons (Update Qty's, Update Totals). Delegated, so it
 // also binds the copies that arrive inside a replacement.
 installReloadArea();
+// Core's confirm-then-go buttons (Create Order Cancel, Send Email, form Delete).
+installConfirmAction();
 installToast();
 installModal();
 installConfirm();
