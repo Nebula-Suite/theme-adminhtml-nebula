@@ -10,6 +10,15 @@
 ?>
 <?php
 $runtimeBootstrapScript = <<<'SCRIPT'
+    // Below this width the sidebar is an off-canvas drawer. Closed, it must leave the tab order
+    // and the accessibility tree; on desktop the collapsed rail stays reachable.
+    function nebulaSyncDrawerInert(sidebarCollapsed) {
+        var drawer = document.querySelector('.nebula-sidebar');
+        if (drawer) {
+            drawer.inert = sidebarCollapsed && window.matchMedia('(max-width: 1023px)').matches;
+        }
+    }
+
     function nebulaSyncRootClasses(darkMode, sidebarCollapsed) {
         document.documentElement.classList.toggle('dark', darkMode);
         document.documentElement.classList.toggle('sidebar-collapsed', sidebarCollapsed);
@@ -21,6 +30,7 @@ $runtimeBootstrapScript = <<<'SCRIPT'
             document.body.classList.toggle('dark', darkMode);
             document.body.classList.toggle('sidebar-collapsed', sidebarCollapsed);
         }
+        nebulaSyncDrawerInert(sidebarCollapsed);
     }
 
     // Nebula global state — persisted in localStorage
@@ -47,11 +57,25 @@ $runtimeBootstrapScript = <<<'SCRIPT'
                     if (e.matches && !self.sidebarCollapsed) {
                         self.toggleSidebar();
                     }
+                    nebulaSyncDrawerInert(self.sidebarCollapsed);
+                });
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape' && mq.matches && !self.sidebarCollapsed) {
+                        self.toggleSidebar();
+                    }
                 });
             },
 
             toggleSidebar() {
+                var drawer = document.querySelector('.nebula-sidebar');
+                var closingFocusedDrawer = !this.sidebarCollapsed && drawer && drawer.contains(document.activeElement);
                 this.sidebarCollapsed = !this.sidebarCollapsed;
+                if (closingFocusedDrawer) {
+                    var toggle = document.querySelector('.nebula-header-sidebar-toggle');
+                    if (toggle) {
+                        toggle.focus();
+                    }
+                }
                 localStorage.setItem('nebula_sidebar', this.sidebarCollapsed ? 'collapsed' : 'expanded');
                 nebulaSyncRootClasses(this.darkMode, this.sidebarCollapsed);
             },
