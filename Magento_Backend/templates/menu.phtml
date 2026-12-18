@@ -26,6 +26,7 @@ $renderNebulaItems = function (array $items, array $pinnedIds, string $pinUrl) u
         $iconHtml = $block->renderIcon($item['id'], 'w-5 shrink-0 text-center text-xs opacity-70');
 
         $isPinned = in_array($item['id'], $pinnedIds);
+        $pinLabel = htmlspecialchars((string) ($isPinned ? __('Unpin %1', $item['title']) : __('Pin %1', $item['title'])), ENT_QUOTES);
         $badge = (int) ($item['badge'] ?? 0);
         $badgeHtml = $badge > 0
             ? '<span class="nebula-menu-text nebula-accent-badge inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold" title="'
@@ -68,15 +69,15 @@ $renderNebulaItems = function (array $items, array $pinnedIds, string $pinUrl) u
                 . '<span class="flex-1 truncate">' . $title . '</span>'
                 . $badgeHtml
                 . '</a>'
-                . '<button type="button" '
+                . (($item['pinnable'] ?? true) ? '<button type="button" '
                 . '@click.stop.prevent="togglePin(\'' . $id . '\')" '
                 . 'class="flex shrink-0 items-center justify-center w-7 h-7 rounded-md transition cursor-pointer '
                 . ($isPinned
                     ? 'nebula-menu-item-active'
                     : 'nebula-menu-item opacity-40 hover:opacity-100')
-                . '" title="' . ($isPinned ? 'Unpin' : 'Pin') . '">'
-                . '<i class="fa-solid fa-thumbtack text-[11px]"></i>'
-                . '</button>'
+                . '" aria-label="' . $pinLabel . '" title="' . $pinLabel . '">'
+                . '<i class="fa-solid fa-thumbtack text-[11px]" aria-hidden="true"></i>'
+                . '</button>' : '')
                 . '</li>';
         }
     }
@@ -116,8 +117,9 @@ $menuConfig = json_encode([
                         <button type="button"
                                 @click.stop.prevent="togglePin('<?= htmlspecialchars($pinned['id'], ENT_QUOTES) ?>')"
                                 class="nebula-menu-unpin"
-                                title="<?= $block->escapeHtmlAttr(__('Unpin')) ?>">
-                            <i class="fa-solid fa-times text-xs"></i>
+                                aria-label="<?= $block->escapeHtmlAttr(__('Unpin %1', $pinned['title'])) ?>"
+                                title="<?= $block->escapeHtmlAttr(__('Unpin %1', $pinned['title'])) ?>">
+                            <i class="fa-solid fa-times text-xs" aria-hidden="true"></i>
                         </button>
                     </li>
                 <?php endforeach; ?>
