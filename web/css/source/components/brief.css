@@ -6,9 +6,8 @@
 }
 .nebula-brief-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 1rem;
 }
 .nebula-brief-heading {
@@ -25,7 +24,12 @@
 }
 .nebula-brief-scope {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
+}
+.nebula-brief-scope select {
+  width: 15rem;
+  max-width: 100%;
 }
 .nebula-brief-grid {
   display: grid;
