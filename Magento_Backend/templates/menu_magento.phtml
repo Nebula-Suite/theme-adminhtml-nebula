@@ -33,7 +33,7 @@ $renderFlyoutChildren = function (array $children) use ($block): string {
         $childTitle = $block->escapeHtml($child['title']);
 
         if (!empty($child['hasChildren'])) {
-            $html .= '<li class="nebula-rail__flyout-group">'
+            $html .= '<li>'
                 . '<p class="nebula-rail__flyout-group-title">' . $childTitle . '</p>'
                 . '<ul class="nebula-rail__flyout-sublist">';
             foreach ($child['children'] as $grandChild) {

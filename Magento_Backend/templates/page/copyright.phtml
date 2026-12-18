@@ -19,13 +19,13 @@ if (!$viewModel instanceof \Nebula\Core\ViewModel\Footer) {
     return;
 }
 ?>
-<span class="nebula-footer-product">
+<span>
     <?= $escaper->escapeHtml($viewModel->getNebulaName()) ?>
     <?php if ($viewModel->getNebulaVersion() !== '') : ?>
-        <span class="nebula-footer-version"><?= $escaper->escapeHtml($viewModel->getNebulaVersion()) ?></span>
+        <span><?= $escaper->escapeHtml($viewModel->getNebulaVersion()) ?></span>
     <?php endif; ?>
 </span>
-<span class="nebula-footer-sep" aria-hidden="true">·</span>
-<span class="nebula-footer-distro"><?= $escaper->escapeHtml($viewModel->getDistroLabel()) ?></span>
-<span class="nebula-footer-sep" aria-hidden="true">·</span>
+<span aria-hidden="true">·</span>
+<span><?= $escaper->escapeHtml($viewModel->getDistroLabel()) ?></span>
+<span aria-hidden="true">·</span>
 <?= $escaper->escapeHtml(__('Copyright © %1. All rights reserved.', date('Y'))) ?>

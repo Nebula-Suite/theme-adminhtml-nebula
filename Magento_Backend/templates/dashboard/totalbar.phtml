@@ -18,7 +18,7 @@ $i = 0;
     <?php foreach ($block->getTotals() as $total): ?>
         <?php $icon = $icons[$i] ?? $icons[0];
         $i++; ?>
-        <div class="nebula-dashboard-summary-card nebula-dashboard-summary-card--totals">
+        <div class="nebula-dashboard-summary-card">
             <div class="nebula-dashboard-summary-card__icon nebula-dashboard-summary-card__icon--<?= $escaper->escapeHtmlAttr((string) ($icon['variant'] ?? 'revenue')) ?>">
                 <svg class="nebula-dashboard-summary-card__icon-svg" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" d="<?= $icon['path'] ?>"/>

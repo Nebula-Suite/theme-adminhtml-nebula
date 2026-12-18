@@ -1052,7 +1052,8 @@ body.dark .nebula-page-actions .text-gray-400,
     border-radius: var(--nebula-radius-lg);
 }
 
-.nebula-alert--error {
+.nebula-alert--error,
+.nebula-alert-error {
     color: var(--nebula-ink-error);
     background: color-mix(in srgb, var(--nebula-color-error) 10%, transparent);
     border-color: color-mix(in srgb, var(--nebula-color-error) 35%, transparent);

@@ -60,13 +60,15 @@
 
 /* Destructive action (cancel an order, delete). A tint rather than a solid fill: it
    should read as dangerous without competing with the page's primary action. */
-.nebula-btn--danger {
+.nebula-btn--danger,
+.nebula-btn-danger {
     background: color-mix(in srgb, var(--nebula-color-error) 12%, transparent);
     border-color: color-mix(in srgb, var(--nebula-color-error) 40%, transparent);
     color: var(--nebula-ink-error);
 }
 
-.nebula-btn--danger:hover {
+.nebula-btn--danger:hover,
+.nebula-btn-danger:hover {
     background: color-mix(in srgb, var(--nebula-color-error) 20%, transparent);
 }
 
