@@ -7,6 +7,7 @@ import { registerCategoryTreeModal } from '../components/catalog/category-tree-m
 import { registerConfigurableEditor } from '../components/catalog/configurable-editor';
 import { registerDownloadableLinks } from '../components/catalog/downloadable-links';
 import { registerMediaGallery } from '../components/catalog/media-gallery';
+import { registerNewCategory } from '../components/catalog/new-category';
 import { registerProductSources } from '../components/catalog/product-sources';
 import { registerSeoPreview } from '../components/catalog/seo-preview';
 import { registerStockFields } from '../components/catalog/stock-fields';
@@ -21,6 +22,7 @@ registerCategoryTreeModal();
 registerConfigurableEditor();
 registerDownloadableLinks();
 registerMediaGallery();
+registerNewCategory();
 registerProductSources();
 registerSeoPreview();
 registerStockFields();

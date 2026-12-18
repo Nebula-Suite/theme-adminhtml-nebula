@@ -68,6 +68,9 @@ interface OrderAddressState {
     postcode: string;
     telephone: string;
     vatId: string;
+    vatMessage: string;
+    vatValid: boolean;
+    vatBusy: boolean;
     sameAsBilling: boolean;
     regions: Record<string, FieldOption[]>;
     book: Record<string, AddressBookEntry>;
@@ -87,6 +90,12 @@ interface OrderAddressState {
     fillFrom(values: AddressValues): void;
     copyFromBilling(): void;
     onToggleSame(): void;
+    validateVat(button: HTMLElement): Promise<void>;
+}
+
+interface VatAnswer {
+    valid?: boolean;
+    success?: boolean;
 }
 
 const REQUIRED: Array<keyof AddressValues> = [
@@ -115,6 +124,9 @@ export function createOrderAddress(config: OrderAddressConfig = {}): OrderAddres
         postcode: v.postcode ?? '',
         telephone: v.telephone ?? '',
         vatId: v.vat_id ?? '',
+        vatMessage: '',
+        vatValid: false,
+        vatBusy: false,
         sameAsBilling: config.sameAsBilling ?? false,
         regions: config.regions ?? {},
         book: config.book ?? {},
@@ -286,6 +298,56 @@ export function createOrderAddress(config: OrderAddressConfig = {}): OrderAddres
         onToggleSame(this: OrderAddressState): void {
             if (!this.sameAsBilling) {
                 this.copyFromBilling();
+            }
+        },
+
+        /**
+         * Ask core's advanced VAT validator whether the typed number is valid for the selected
+         * country and show the answer under the field. Core also offered to move the customer to
+         * the group the number maps to; that prompt is not rebuilt, the group stays as chosen.
+         *
+         * @param button the Validate VAT Number button, carrying the url, store id and messages
+         */
+        async validateVat(this: OrderAddressState, button: HTMLElement): Promise<void> {
+            const { url, storeId, validMessage, invalidMessage, failedMessage } = button.dataset;
+            if (!url || this.vatBusy) {
+                return;
+            }
+
+            const body = new URLSearchParams({
+                country: this.countryId,
+                vat: this.vatId,
+                form_key: document.querySelector<HTMLInputElement>('[name=form_key]')?.value ?? '',
+            });
+            if (storeId) {
+                body.set('store_id', storeId);
+            }
+
+            this.vatBusy = true;
+            try {
+                const resp = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body,
+                });
+                const data = await resp.json() as VatAnswer;
+                this.vatValid = data.valid === true;
+                if (this.vatValid) {
+                    this.vatMessage = validMessage ?? '';
+                } else if (data.success === true) {
+                    this.vatMessage = (invalidMessage ?? '').replace('%s', this.vatId);
+                } else {
+                    this.vatMessage = failedMessage ?? '';
+                }
+            } catch (e) {
+                console.error('[nebula] VAT validation failed', e);
+                this.vatValid = false;
+                this.vatMessage = failedMessage ?? '';
+            } finally {
+                this.vatBusy = false;
             }
         },
     };

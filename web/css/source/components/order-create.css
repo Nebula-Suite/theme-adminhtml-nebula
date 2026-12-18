@@ -807,8 +807,33 @@
     gap: 12px 14px;
 }
 
-.nebula-field--full {
+.nebula-field--full,
+.nebula-field-full {
     grid-column: 1 / -1;
+}
+
+.nebula-vat-check {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.nebula-vat-check .nebula-inline-result {
+    margin: 0;
+}
+
+.nebula-inline-result {
+    margin: 6px 0 0;
+    font-size: 13px;
+}
+
+.nebula-inline-result.is-valid {
+    color: var(--nebula-ink-success);
+}
+
+.nebula-inline-result.is-invalid {
+    color: var(--nebula-ink-error);
 }
 
 @media (max-width: 520px) {

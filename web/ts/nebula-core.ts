@@ -18,6 +18,7 @@ import { registerCustomerCart } from './components/customer-cart';
 import { registerOrderAddress } from './components/order-address';
 import { registerOrderCart } from './components/order-cart';
 import { registerGiftOptions } from './components/order-gift-options';
+import { registerOrderGiftMessage } from './components/order-gift-message';
 import { registerOrderMethod } from './components/order-method';
 import { registerInlineFormManager } from './components/inline-form-manager';
 import { registerLegacyRowNav } from './components/legacy-row-nav';
@@ -136,6 +137,7 @@ registerCustomerCart();
 registerOrderAddress();
 registerOrderCart();
 registerGiftOptions();
+registerOrderGiftMessage();
 registerOrderMethod();
 registerRecordManager();
 // The record picker shared by the email editor and the Pro block builder. Vanilla and delegated,
