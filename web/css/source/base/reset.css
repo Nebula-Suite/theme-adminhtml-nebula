@@ -63,9 +63,11 @@
   font-size: var(--nebula-font-size-2xl);
 }
 
-/* Font family override */
+/* Font family and ink override */
+html,
 body {
   font-family: var(--nebula-font-family);
+  color: var(--nebula-text-primary);
 }
 
 /*
