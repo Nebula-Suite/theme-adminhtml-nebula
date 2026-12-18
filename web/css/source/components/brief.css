@@ -1,0 +1,261 @@
+/* Morning Brief: the "Today" tab of the dashboard. */
+.nebula-brief {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nebula-spacing-xl);
+}
+.nebula-brief-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.nebula-brief-heading {
+  margin: 0;
+  font-size: var(--nebula-font-size-lg);
+  font-weight: 700;
+  color: var(--nebula-text-primary);
+}
+.nebula-brief-headline {
+  margin: 0.25rem 0 0;
+  max-width: 70ch;
+  font-size: var(--nebula-font-size-base);
+  color: var(--nebula-text-primary);
+}
+.nebula-brief-scope {
+  display: flex;
+  gap: 0.5rem;
+}
+.nebula-brief-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: var(--nebula-spacing-xl);
+  align-items: stretch;
+}
+.nebula-brief-block {
+  padding: 1rem 1.25rem;
+}
+.nebula-brief-block-title {
+  margin: 0;
+  font-size: var(--nebula-font-size-sm);
+  font-weight: 600;
+  color: var(--nebula-text-primary);
+}
+.nebula-brief-rows {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  container-type: inline-size;
+}
+.nebula-brief-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--nebula-border-default);
+}
+.nebula-brief-row:first-child {
+  border-top: 0;
+}
+.nebula-brief-value {
+  min-width: 2.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--nebula-text-primary);
+}
+.nebula-brief-text {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.nebula-brief-spark {
+  flex: none;
+  width: 3.5rem;
+  height: 1.25rem;
+  fill: var(--nebula-primary);
+}
+.nebula-brief-label {
+  display: block;
+  font-size: var(--nebula-font-size-sm);
+  color: var(--nebula-text-primary);
+}
+.nebula-brief-code {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.nebula-brief-detail {
+  display: block;
+  font-size: var(--nebula-font-size-xs);
+  color: var(--nebula-text-secondary);
+}
+.nebula-brief-meta {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+.nebula-brief-action {
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  font-size: var(--nebula-font-size-xs);
+}
+/* A narrow card gives the label the full line; the trend and the chip or action go under it. */
+@container (max-width: 30rem) {
+  .nebula-brief-row {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+  }
+  .nebula-brief-text {
+    flex-basis: calc(100% - 3.25rem);
+  }
+  .nebula-brief-spark,
+  .nebula-brief-text + .nebula-brief-meta {
+    margin-inline-start: 3.25rem;
+  }
+}
+.nebula-brief-more > summary {
+  padding: 0.5rem 0 0;
+  font-size: var(--nebula-font-size-xs);
+  color: var(--nebula-primary);
+  cursor: pointer;
+}
+.nebula-brief-more > summary .nebula-brief-more-close,
+.nebula-brief-more[open] > summary .nebula-brief-more-open {
+  display: none;
+}
+.nebula-brief-more[open] > summary .nebula-brief-more-close {
+  display: inline;
+}
+.nebula-brief-more > .nebula-brief-rows {
+  margin-top: 0;
+}
+.nebula-brief-more .nebula-brief-row:first-child {
+  border-top: 1px solid var(--nebula-border-default);
+}
+.nebula-brief-empty {
+  color: var(--nebula-text-secondary);
+}
+
+.nebula-brief-block-title {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+.nebula-brief-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.6rem;
+  color: var(--nebula-text-secondary);
+  background: var(--nebula-bg-tertiary);
+}
+.nebula-brief-icon svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+/* Icons lean toward the text colour so they keep 3:1 on their tint in light and dark, whatever the skin's tones. */
+.nebula-brief-tone-info {
+  color: color-mix(in oklab, var(--nebula-color-info), var(--nebula-text-primary) 40%);
+  background: color-mix(in oklab, var(--nebula-color-info) 14%, transparent);
+}
+.nebula-brief-tone-success {
+  color: color-mix(in oklab, var(--nebula-color-success), var(--nebula-text-primary) 40%);
+  background: color-mix(in oklab, var(--nebula-color-success) 14%, transparent);
+}
+.nebula-brief-tone-warning {
+  color: color-mix(in oklab, var(--nebula-color-warning), var(--nebula-text-primary) 40%);
+  background: color-mix(in oklab, var(--nebula-color-warning) 14%, transparent);
+}
+.nebula-brief-tone-error {
+  color: color-mix(in oklab, var(--nebula-color-error), var(--nebula-text-primary) 40%);
+  background: color-mix(in oklab, var(--nebula-color-error) 14%, transparent);
+}
+.nebula-brief-tone-brand {
+  color: color-mix(in oklab, var(--nebula-primary), var(--nebula-text-primary) 40%);
+  background: color-mix(in oklab, var(--nebula-primary) 14%, transparent);
+}
+.nebula-brief-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--nebula-spacing-xl);
+}
+.nebula-brief-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--nebula-border-default);
+  border-radius: 0.75rem;
+  background: var(--nebula-bg-primary);
+}
+.nebula-brief-kpi-label {
+  font-size: var(--nebula-font-size-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--nebula-text-secondary);
+}
+.nebula-brief-kpi-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--nebula-text-primary);
+}
+.nebula-brief-change {
+  font-size: var(--nebula-font-size-sm);
+  font-weight: 600;
+}
+.nebula-brief-change.is-up {
+  color: var(--nebula-ink-success);
+}
+.nebula-brief-change.is-down {
+  color: var(--nebula-ink-error);
+}
+.nebula-brief-change.is-level {
+  font-weight: 400;
+  color: var(--nebula-text-secondary);
+}
+.nebula-brief-trend {
+  width: 100%;
+  height: 2rem;
+  margin-top: 0.5rem;
+  fill: var(--nebula-primary);
+}
+.nebula-brief-first {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--nebula-border-default);
+  border-inline-start: 4px solid var(--nebula-color-warning);
+  border-radius: 0.75rem;
+  background: var(--nebula-bg-primary);
+}
+.nebula-brief-first-label {
+  font-size: var(--nebula-font-size-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--nebula-ink-warning);
+}
+.nebula-brief-first-text {
+  flex: 1 1 14rem;
+  color: var(--nebula-text-primary);
+}
+.nebula-brief-first-count {
+  font-size: var(--nebula-font-size-sm);
+  color: var(--nebula-text-secondary);
+}
+.nebula-dashboard-sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nebula-spacing-xl);
+}

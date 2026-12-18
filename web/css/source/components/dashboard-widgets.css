@@ -125,7 +125,7 @@
 .nebula-dashboard-page {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: var(--nebula-spacing-xl);
   color: var(--nebula-text-primary);
 }
 .nebula-dashboard-welcome {

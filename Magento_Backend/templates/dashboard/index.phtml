@@ -56,6 +56,30 @@ $averageOrder  = $salesTotals[1] ?? null;
         <?php endif; ?>
     </div>
 
+    <?php
+    $briefHtml = $block->getChildHtml('morning_brief');
+$briefScoped = $block->getRequest()->getParam(\Nebula\Core\ViewModel\Brief::PARAM_PERIOD) !== null
+    || $block->getRequest()->getParam(\Nebula\Core\ViewModel\Brief::PARAM_STORE) !== null;
+?>
+    <?php if ($briefHtml !== ''): ?>
+    <div x-data="{
+            tab: <?= $briefScoped ? "'today'" : "localStorage.getItem('nebula.dashboard.tab') === 'dashboard' ? 'dashboard' : 'today'" ?>,
+            show(name) { this.tab = name; localStorage.setItem('nebula.dashboard.tab', name); }
+         }">
+        <div class="nebula-tabs mb-6" role="tablist" aria-label="<?= $block->escapeHtmlAttr(__('Dashboard views')) ?>">
+            <button type="button" role="tab" id="nebula-tab-today" aria-controls="nebula-panel-today"
+                    class="nebula-tab" :class="tab === 'today' ? 'is-active' : ''"
+                    :aria-selected="tab === 'today'" @click="show('today')"><?= $block->escapeHtml(__('Today')) ?></button>
+            <button type="button" role="tab" id="nebula-tab-dashboard" aria-controls="nebula-panel-dashboard"
+                    class="nebula-tab" :class="tab === 'dashboard' ? 'is-active' : ''"
+                    :aria-selected="tab === 'dashboard'" @click="show('dashboard')"><?= $block->escapeHtml(__('Dashboard')) ?></button>
+        </div>
+        <div id="nebula-panel-today" role="tabpanel" aria-labelledby="nebula-tab-today" x-show="tab === 'today'">
+            <?= /* @noEscape */ $briefHtml ?>
+        </div>
+        <div id="nebula-panel-dashboard" class="nebula-dashboard-sections" role="tabpanel" aria-labelledby="nebula-tab-dashboard" x-show="tab === 'dashboard'" x-cloak>
+    <?php endif; ?>
+
     <!-- Stats row: Average Order + 4 Totals (5 cards) — Lifetime Sales moved to welcome -->
     <div class="nebula-dashboard-stats-row">
         <?php if ($averageOrder): ?>
@@ -345,4 +369,8 @@ $actionCards = ($dashboardVm instanceof \Nebula\Core\ViewModel\Dashboard)
             </div>
         </div>
     </div>
+    <?php if ($briefHtml !== ''): ?>
+        </div>
+    </div>
+    <?php endif; ?>
 </div>
