@@ -30,7 +30,8 @@
 }
 
 /* Tinted so the card reads as titled content rather than as a plain box. */
-.nebula-option-card__head {
+.nebula-option-card__head,
+.nebula-option-card-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -40,7 +41,8 @@
     border-bottom: 1px solid var(--nebula-border-light);
 }
 
-.nebula-option-card__title {
+.nebula-option-card__title,
+.nebula-option-card-title {
     font-size: var(--nebula-font-size-sm);
     font-weight: 600;
     color: var(--nebula-text-primary);
@@ -106,7 +108,8 @@
     color: var(--nebula-text-tertiary);
 }
 
-.nebula-mini-table__mono {
+.nebula-mini-table__mono,
+.nebula-mini-table-mono {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: var(--nebula-font-size-xs);
     color: var(--nebula-text-tertiary);

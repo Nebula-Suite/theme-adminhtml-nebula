@@ -363,7 +363,8 @@
 }
 
 /* --- Items table --- */
-.nebula-doc-table__scroll {
+.nebula-doc-table__scroll,
+.nebula-doc-table-scroll {
     overflow-x: auto;
 }
 

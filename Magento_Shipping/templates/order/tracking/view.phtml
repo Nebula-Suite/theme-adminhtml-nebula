@@ -1,0 +1,193 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Tracking numbers on the shipment view, without RequireJS or Prototype.
+ *
+ * Core's file posts through `submitAndReloadArea()` and confirms Delete with
+ * `Magento_Ui/js/modal/confirm`, neither of which exists on a Nebula page. The controllers are
+ * core's (`addTrack`, `removeTrack`): both answer the refreshed block as HTML on success and
+ * `{"error": true, "message": ...}` on failure, so success reloads the page.
+ *
+ * @var \Magento\Shipping\Block\Adminhtml\Order\Tracking\View $block
+ * @var \Magento\Framework\Escaper $escaper
+ * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
+ */
+
+/** @var \Magento\Shipping\Helper\Data $shippingHelper */
+$shippingHelper = $block->getData('shippingHelper');
+$tracks = $block->getShipment()->getAllTracks();
+?>
+<div class="nebula-option-card mb-6" id="nebula-shipment-tracking">
+    <div class="nebula-option-card-head">
+        <h3 class="nebula-option-card-title"><?= $escaper->escapeHtml(__('Tracking Information')) ?></h3>
+    </div>
+    <form class="nebula-doc-table-scroll"
+          data-nebula-tracking-form
+          data-submit-url="<?= $escaper->escapeUrl($block->getSubmitUrl()) ?>"
+          novalidate>
+        <table class="nebula-doc-table">
+            <thead>
+                <tr>
+                    <th><?= $escaper->escapeHtml(__('Carrier')) ?></th>
+                    <th><?= $escaper->escapeHtml(__('Title')) ?></th>
+                    <th><?= $escaper->escapeHtml(__('Number')) ?></th>
+                    <th><?= $escaper->escapeHtml(__('Action')) ?></th>
+                </tr>
+            </thead>
+            <?php if ($tracks) : ?>
+                <tbody>
+                    <?php foreach ($tracks as $track) : ?>
+                        <tr>
+                            <td><?= $escaper->escapeHtml($block->getCarrierTitle($track->getCarrierCode())) ?></td>
+                            <td><?= $escaper->escapeHtml($track->getTitle()) ?></td>
+                            <td class="nebula-mini-table-mono">
+                                <?php if ($track->isCustom() || !$shippingHelper) : ?>
+                                    <?= $escaper->escapeHtml($track->getNumber()) ?>
+                                <?php else : ?>
+                                    <a href="<?= $escaper->escapeUrl($shippingHelper->getTrackingPopupUrlBySalesModel($track)) ?>"
+                                       class="nebula-grid-link"
+                                       target="_blank"
+                                       rel="noopener">
+                                        <?= $escaper->escapeHtml($track->getNumber()) ?>
+                                    </a>
+                                <?php endif; ?>
+                            </td>
+                            <td>
+                                <button type="button"
+                                        class="nebula-btn nebula-btn-ghost nebula-btn-xs"
+                                        data-nebula-track-delete="<?= $escaper->escapeUrl($block->getRemoveUrl($track)) ?>">
+                                    <?= $escaper->escapeHtml(__('Delete')) ?>
+                                </button>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            <?php endif; ?>
+            <tfoot>
+                <tr>
+                    <td>
+                        <select name="carrier"
+                                class="nebula-control nebula-control-sm"
+                                aria-label="<?= $escaper->escapeHtmlAttr(__('Carrier')) ?>">
+                            <?php foreach ($block->getCarriers() as $code => $name) : ?>
+                                <option value="<?= $escaper->escapeHtmlAttr((string) $code) ?>">
+                                    <?= $escaper->escapeHtml($name) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </td>
+                    <td>
+                        <input type="text"
+                               name="title"
+                               class="nebula-control nebula-control-sm"
+                               aria-label="<?= $escaper->escapeHtmlAttr(__('Title')) ?>"/>
+                    </td>
+                    <td>
+                        <input type="text"
+                               name="number"
+                               required
+                               class="nebula-control nebula-control-sm"
+                               aria-label="<?= $escaper->escapeHtmlAttr(__('Number')) ?>"/>
+                    </td>
+                    <td>
+                        <button type="submit" class="nebula-btn nebula-btn-primary nebula-btn-xs">
+                            <?= $escaper->escapeHtml(__('Add')) ?>
+                        </button>
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+        <p class="nebula-text-error px-5 py-2 text-sm" data-nebula-track-error role="alert" hidden></p>
+    </form>
+</div>
+<?php
+$formKey = $escaper->escapeJs($block->getFormKey());
+$confirmTitle = $escaper->escapeJs((string) __('Delete this tracking number?'));
+$confirmMessage = $escaper->escapeJs((string) __('Are you sure?'));
+$confirmText = $escaper->escapeJs((string) __('Delete'));
+$cancelText = $escaper->escapeJs((string) __('Cancel'));
+$numberRequired = $escaper->escapeJs((string) __('Please enter a tracking number.'));
+$genericError = $escaper->escapeJs((string) __('Cannot add tracking number.'));
+$scriptString = <<<script
+(function () {
+    var card = document.getElementById('nebula-shipment-tracking');
+    if (!card) {
+        return;
+    }
+    var form = card.querySelector('[data-nebula-tracking-form]');
+    var error = card.querySelector('[data-nebula-track-error]');
+
+    function showError(message) {
+        error.textContent = message;
+        error.hidden = false;
+    }
+
+    // Core answers HTML on success and JSON only for an error.
+    function send(url, fields) {
+        var body = new URLSearchParams(fields);
+        body.set('form_key', '{$formKey}');
+        error.hidden = true;
+        return fetch(url, {
+            method: 'POST',
+            body: body,
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        }).then(function (response) {
+            var type = response.headers.get('Content-Type') || '';
+            if (!response.ok) {
+                throw new Error('{$genericError}');
+            }
+            if (type.indexOf('json') === -1) {
+                window.location.reload();
+                return;
+            }
+            return response.json().then(function (data) {
+                throw new Error((data && data.message) || '{$genericError}');
+            });
+        }).catch(function (e) {
+            showError(e.message || '{$genericError}');
+        });
+    }
+
+    form.carrier.addEventListener('change', function () {
+        var option = form.carrier.options[form.carrier.selectedIndex];
+        form.title.value = option && option.value !== 'custom' ? option.text.trim() : '';
+    });
+
+    form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (form.number.value.trim() === '') {
+            showError('{$numberRequired}');
+            form.number.focus();
+            return;
+        }
+        send(form.dataset.submitUrl, {
+            carrier: form.carrier.value,
+            title: form.title.value,
+            number: form.number.value.trim()
+        });
+    });
+
+    card.addEventListener('click', function (event) {
+        var button = event.target.closest('[data-nebula-track-delete]');
+        if (!button) {
+            return;
+        }
+        window.Nebula.confirm({
+            title: '{$confirmTitle}',
+            message: '{$confirmMessage}',
+            danger: true,
+            confirmText: '{$confirmText}',
+            cancelText: '{$cancelText}'
+        }).then(function (ok) {
+            if (ok) {
+                send(button.dataset.nebulaTrackDelete, {});
+            }
+        });
+    });
+})();
+script;
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $scriptString, false) ?>

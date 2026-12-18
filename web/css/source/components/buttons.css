@@ -79,7 +79,8 @@
 
 /* Compact: filter popovers and grid toolbars, where a 38px control would dominate
    the row it sits in. */
-.nebula-btn--xs {
+.nebula-btn--xs,
+.nebula-btn-xs {
     height: 28px;
     padding: 0 10px;
     font-size: var(--nebula-font-size-xs);

@@ -296,12 +296,14 @@ select.nebula-grid-input:not(.nebula-grid-input--toolbar) {
 }
 
 /* A cell rendered as a link (the `link` column type). */
-.nebula-grid__link {
+.nebula-grid__link,
+.nebula-grid-link {
     font-weight: 500;
     color: var(--nebula-link);
 }
 
-.nebula-grid__link:hover {
+.nebula-grid__link:hover,
+.nebula-grid-link:hover {
     text-decoration: underline;
 }
 
