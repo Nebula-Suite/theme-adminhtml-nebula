@@ -58,14 +58,15 @@
 .nebula-toast__card {
     border-radius: var(--nebula-radius-lg);
     overflow: hidden;
-    color: var(--nebula-on-primary);
+    --_toast-on: var(--nebula-on-primary);
+    color: var(--_toast-on);
     background: var(--nebula-color-info);
     box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.2), 0 8px 10px -6px rgb(0 0 0 / 0.1);
 }
 
 .nebula-toast--success .nebula-toast__card { background: var(--nebula-color-success); }
-.nebula-toast--error   .nebula-toast__card { background: var(--nebula-color-error-solid); }
-.nebula-toast--warning .nebula-toast__card { background: var(--nebula-color-warning); }
+.nebula-toast--error   .nebula-toast__card { --_toast-on: var(--nebula-on-error); background: var(--nebula-color-error-solid); }
+.nebula-toast--warning .nebula-toast__card { --_toast-on: var(--nebula-on-warning); background: var(--nebula-color-warning); }
 .nebula-toast--notice  .nebula-toast__card { background: var(--nebula-color-info); }
 
 .nebula-toast__row {
@@ -119,13 +120,13 @@
    because its duration is the toast's, but the look is here. */
 .nebula-toast-timer {
     height: 3px;
-    background: color-mix(in srgb, var(--nebula-on-primary) 40%, transparent);
+    background: color-mix(in srgb, var(--_toast-on) 40%, transparent);
 }
 
 .nebula-toast-timer-bar {
     height: 100%;
     width: 100%;
-    background: color-mix(in srgb, var(--nebula-on-primary) 80%, transparent);
+    background: color-mix(in srgb, var(--_toast-on) 80%, transparent);
     transition: width linear;
 }
 

@@ -296,8 +296,8 @@
     margin-left: 0.5rem;
     padding: 0 0.35rem;
     border-radius: 999px;
-    background-color: #dc2626;
-    color: var(--nebula-on-primary);
+    background-color: var(--nebula-color-error-solid);
+    color: var(--nebula-on-error);
     font-size: 0.75rem;
     font-weight: 600;
     line-height: 1.25rem;

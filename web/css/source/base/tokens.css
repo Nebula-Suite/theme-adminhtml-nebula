@@ -107,6 +107,11 @@
    */
   --nebula-on-primary: #ffffff;
 
+  /* Defaults for the base fills (--nebula-color-warning #f59e0b, --nebula-color-error-solid
+     #dc2626); SkinLoader computes both from the skin's own fills. */
+  --nebula-on-warning: #111827;
+  --nebula-on-error: #ffffff;
+
   /*
    * The primary colour as *text*, which is a different problem from the primary
    * colour as a fill. A mid-ramp accent that reads well on white is too dark to

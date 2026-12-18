@@ -495,7 +495,7 @@
   padding: 0 0.5rem;
   border-radius: var(--nebula-radius-full);
   background: var(--nebula-color-warning);
-  color: var(--nebula-on-primary);
+  color: var(--nebula-on-warning);
   font-size: var(--nebula-font-size-sm);
   font-weight: 700;
 }
