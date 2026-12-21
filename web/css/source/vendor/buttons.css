@@ -27,9 +27,11 @@
 button.primary,
 button.action-primary {
   /* Public API: set --btn-primary-surface to reskin without touching this rule */
-  --_btn-primary-surface: var(--btn-primary-surface, var(--nebula-button-primary-bg));
+  --_btn-primary-surface: var(--btn-primary-surface,
+    var(--nebula-button-primary-gradient, var(--nebula-button-primary-bg)));
   --_btn-primary-surface-hover: var(--btn-primary-surface-hover,
-    color-mix(in srgb, var(--_btn-primary-surface), white 18%));
+    var(--nebula-button-primary-gradient-hover,
+      color-mix(in srgb, var(--_btn-primary-surface), white 18%)));
 
   @apply border-none;
   background: var(--_btn-primary-surface);

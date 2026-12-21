@@ -41,13 +41,13 @@
 
 .nebula-btn--primary,
 .nebula-btn-primary {
-    background: var(--nebula-primary);
+    background: var(--nebula-button-primary-gradient, var(--nebula-primary));
     color: var(--nebula-on-primary);
 }
 
 .nebula-btn--primary:hover,
 .nebula-btn-primary:hover {
-    background: var(--nebula-primary-fill-hover);
+    background: var(--nebula-button-primary-gradient-hover, var(--nebula-primary-fill-hover));
 }
 
 .nebula-btn--ghost,
