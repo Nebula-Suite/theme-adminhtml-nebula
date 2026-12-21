@@ -225,6 +225,15 @@ select.nebula-grid-input:not(.nebula-grid-input--toolbar) {
     background: var(--nebula-bg-hover);
 }
 
+.nebula-grid__row[aria-current="true"],
+.nebula-grid__row[aria-current="true"]:hover {
+    background: color-mix(in srgb, var(--nebula-link) 14%, var(--nebula-bg-primary));
+}
+
+.nebula-grid__row[aria-current="true"] > .nebula-grid__cell:first-child {
+    box-shadow: inset 3px 0 0 var(--nebula-link);
+}
+
 /* Paint cells as well as the row, including on the first frame. Keep the
    stripe and hover colours immediate when the skin or colour mode changes. */
 .nebula-grid__row > .nebula-grid__cell,

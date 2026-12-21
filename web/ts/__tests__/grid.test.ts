@@ -467,6 +467,91 @@ describe('createGrid', () => {
         navSpy.mockRestore();
     });
 
+    describe('selectRow', () => {
+        function mount(): { g: ReturnType<typeof createGrid>; root: HTMLElement; row: HTMLElement; seen: CustomEvent[] } {
+            const g = createGrid({ formKey: 'fk', gridId: 'customer_listing' });
+            const root = document.createElement('div');
+            root.className = 'nebula-grid';
+            const row = document.createElement('tr');
+            root.appendChild(row);
+            document.body.appendChild(root);
+            const seen: CustomEvent[] = [];
+            root.addEventListener('nebula:grid-row-select', (e) => seen.push(e as CustomEvent));
+
+            return { g, root, row, seen };
+        }
+
+        function fire(row: HTMLElement, event: Event, target: HTMLElement = row): Event {
+            Object.defineProperty(event, 'currentTarget', { value: row });
+            Object.defineProperty(event, 'target', { value: target });
+
+            return event;
+        }
+
+        afterEach(() => {
+            document.body.innerHTML = '';
+        });
+
+        it('dispatches nebula:grid-row-select with the grid id, the id and the row, and marks it selected', () => {
+            const { g, row, seen } = mount();
+
+            g.selectRow(fire(row, new MouseEvent('click')) as MouseEvent, '42');
+
+            expect(seen).toHaveLength(1);
+            expect(seen[0]?.detail).toEqual({ gridId: 'customer_listing', id: '42', row });
+            expect(g.selectedRowId).toBe('42');
+        });
+
+        it('leaves the selection alone when a listener cancels the event', () => {
+            const { g, root, row } = mount();
+            root.addEventListener('nebula:grid-row-select', (e) => e.preventDefault());
+
+            g.selectRow(fire(row, new MouseEvent('click', { cancelable: true })) as MouseEvent, '42');
+
+            expect(g.selectedRowId).toBe('');
+        });
+
+        it('ignores modifier clicks and clicks on controls inside the row', () => {
+            const { g, row, seen } = mount();
+            const link = document.createElement('a');
+            row.appendChild(link);
+
+            g.selectRow(fire(row, new MouseEvent('click', { ctrlKey: true })) as MouseEvent, '1');
+            g.selectRow(fire(row, new MouseEvent('click', { shiftKey: true })) as MouseEvent, '1');
+            g.selectRow(fire(row, new MouseEvent('click'), link) as MouseEvent, '1');
+
+            expect(seen).toHaveLength(0);
+            expect(g.selectedRowId).toBe('');
+        });
+
+        it('selects with Enter and Space on the row itself', () => {
+            const { g, row, seen } = mount();
+
+            g.selectRow(fire(row, new KeyboardEvent('keydown', { key: 'Enter', cancelable: true })) as KeyboardEvent, '5');
+            g.selectRow(fire(row, new KeyboardEvent('keydown', { key: ' ', cancelable: true })) as KeyboardEvent, '6');
+
+            expect(seen.map((e) => e.detail.id)).toEqual(['5', '6']);
+        });
+
+        it('does not select when a key press comes from a control inside the row', () => {
+            const { g, row, seen } = mount();
+            const input = document.createElement('input');
+            row.appendChild(input);
+
+            g.selectRow(fire(row, new KeyboardEvent('keydown', { key: ' ' }), input) as KeyboardEvent, '5');
+
+            expect(seen).toHaveLength(0);
+        });
+
+        it('does nothing without an id', () => {
+            const { g, row, seen } = mount();
+
+            g.selectRow(fire(row, new MouseEvent('click')) as MouseEvent, '');
+
+            expect(seen).toHaveLength(0);
+        });
+    });
+
     it('applyAllFilters rewrites URL search params', () => {
         const originalHref = window.location.href;
         // happy-dom allows assigning `location.href` to swap URL.
