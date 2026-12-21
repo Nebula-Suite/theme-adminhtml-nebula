@@ -37,11 +37,11 @@
 
     .nebula-quill-toggle {
         background: var(--nebula-primary);
-        color: var(--nebula-text-inverted);
+        color: var(--nebula-on-primary);
     }
 
     .nebula-quill-toggle:hover {
-        background: var(--nebula-primary-hover);
+        background: var(--nebula-primary-fill-hover);
     }
 
     /*

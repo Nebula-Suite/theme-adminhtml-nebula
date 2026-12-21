@@ -94,6 +94,7 @@
    */
   --nebula-primary: var(--nebula-button-primary-bg, var(--color-nebula-600));
   --nebula-primary-hover: var(--color-nebula-500);
+  --nebula-primary-fill-hover: color-mix(in srgb, var(--nebula-primary) 88%, #000);
 
   /*
    * What goes ON that fill. White until a skin is active, because the base ramp's 600 is
