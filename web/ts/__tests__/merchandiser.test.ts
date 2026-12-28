@@ -582,6 +582,31 @@ describe('badges', () => {
         expect(m.badges(row(1, 1))).toEqual([]);
     });
 
+    /** A product added with Add products carries the picker row, so its badge follows the stock the picker sent. */
+    describe('a card added from the picker', () => {
+        const added = (overrides: Partial<MerchandiserRow>) => {
+            const m = merchandiser([row(1, 1)]);
+            m.addProduct(row(9, 0, overrides));
+            return labels(m, m.items.find((i) => i.id === 9)!);
+        };
+
+        it('has no badge when the picker said in stock', () => {
+            expect(added({ in_stock: true })).toEqual([]);
+        });
+
+        it('says out of stock when the picker said so', () => {
+            expect(added({ in_stock: false })).toEqual(['Out of stock']);
+        });
+
+        it('says out of stock when the picker sent no stock at all', () => {
+            const m = merchandiser([row(1, 1)]);
+            const { in_stock: _omitted, ...withoutStock } = row(9, 0);
+            m.addProduct(withoutStock as MerchandiserRow);
+
+            expect(labels(m, m.items.find((i) => i.id === 9)!)).toEqual(['Out of stock']);
+        });
+    });
+
     /** The seam Pro fills: a server-side provider's badge lands on the card as a chip. */
     it('shows badges the server sent after its own', () => {
         const m = merchandiser([]);
