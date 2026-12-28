@@ -21,4 +21,7 @@
   .nebula-admin-layout-top [id] {
     scroll-margin-top: calc(var(--nebula-topbar-height) + var(--nebula-actions-height, 0px));
   }
+  .nebula-admin-layout [id] {
+    scroll-margin-top: var(--nebula-actions-height, 0px);
+  }
 }

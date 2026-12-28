@@ -429,6 +429,6 @@
 }
 
 .nebula-sidebar-logo .nebula-edition-badge--free {
-    border-color: color-mix(in srgb, var(--nebula-sidebar-text-active) 28%, transparent);
-    color: color-mix(in srgb, var(--nebula-sidebar-text-active) 72%, transparent);
+    border-color: color-mix(in srgb, var(--nebula-sidebar-ink) 28%, transparent);
+    color: var(--nebula-sidebar-ink);
 }

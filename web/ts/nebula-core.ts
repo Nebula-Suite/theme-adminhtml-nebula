@@ -39,6 +39,7 @@ import { registerMediaSynchronize } from './components/media-synchronize';
 import { registerValidateVat } from './components/validate-vat';
 import { registerConfigRegion } from './components/config-region';
 import { publishBarHeights, registerNebulaMenu } from './components/menu';
+import { bootSideBarHeight } from './components/side-bar-height';
 import { registerStorePicker } from './components/store-picker';
 import { registerTaxRateLocation } from './components/tax-rate-location';
 import { registerCountryRegion } from './components/country-region';
@@ -175,6 +176,8 @@ registerWidgetWizard();
 
 // System Config <depends> wiring (DOM-based, runs once on page load).
 function bootSystemConfig(): void {
+    // Before any boot that scrolls to an anchor.
+    bootSideBarHeight();
     bootConfigDepends();
     // After depends, so a field hidden on load is already disabled and the
     // validator will skip it.
