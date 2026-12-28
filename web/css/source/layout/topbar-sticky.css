@@ -1,0 +1,24 @@
+/* The top bar is sticky, so everything else that sticks in this layout parks below it and, past
+   that, below the page's action bar.
+   In `utilities` because the templates set their offset with `top-0`. */
+@layer utilities {
+  .nebula-admin-layout-top .nebula-page-actions,
+  .nebula-admin-layout-top .nebula-form-actions-bar {
+    top: var(--nebula-topbar-height);
+  }
+  .nebula-admin-layout-top .nebula-order-rail,
+  .nebula-admin-layout-top .nebula-doc-rail {
+    top: calc(var(--nebula-topbar-height) + var(--nebula-actions-height, 0px) + var(--nebula-spacing-lg));
+  }
+  /* two-col.css stacks the column below this width, where a height cap would clip it. */
+  @media (min-width: 768px) {
+    .nebula-admin-layout-top .nebula-2col-left {
+      top: calc(var(--nebula-topbar-height) + var(--nebula-actions-height, 0px) + var(--nebula-spacing-lg));
+      max-height: calc(100vh - var(--nebula-topbar-height) - var(--nebula-actions-height, 0px) - 2 * var(--nebula-spacing-lg));
+    }
+  }
+  /* Deep links land below the bars. */
+  .nebula-admin-layout-top [id] {
+    scroll-margin-top: calc(var(--nebula-topbar-height) + var(--nebula-actions-height, 0px));
+  }
+}

@@ -5,10 +5,7 @@
  *   section open/close, pin/unpin, drag-to-reorder pins, and sidebar
  *   collapse integration.
  *
- * nebulaMenuTop — stub for the horizontal top navigation. The top menu
- *   uses per-item inline x-data for its dropdowns; this registration
- *   exists so the x-data="nebulaMenuTop()" hook is always defined and
- *   can be extended later without touching the template.
+ * nebulaMenuTop — the horizontal top navigation. Dropdowns are inline x-data.
  */
 
 import { t } from '../i18n';
@@ -195,12 +192,39 @@ function createNebulaMenuMagento() {
     };
 }
 
+/**
+ * Publishes the rendered top and action bar heights, which other sticky elements offset by.
+ * @returns The Alpine component for the horizontal menu.
+ */
+export function createNebulaMenuTop(): { init(this: { $el: HTMLElement }): void } {
+    return {
+        init() {
+            const bar = this.$el.closest<HTMLElement>('.nebula-topbar');
+            const layout = bar?.closest<HTMLElement>('.nebula-admin-layout-top');
+            if (!bar || !layout) return;
+            const actions = Array.from(
+                layout.querySelectorAll<HTMLElement>(
+                    '.nebula-page-actions, .nebula-form-actions-bar',
+                ),
+            );
+            const observer = new ResizeObserver(() => {
+                const height = Math.max(0, ...actions.map((element) => element.offsetHeight));
+                layout.style.setProperty('--nebula-topbar-height', `${bar.offsetHeight}px`);
+                layout.style.setProperty('--nebula-actions-height', `${height}px`);
+            });
+            [bar, ...actions].forEach((element) =>
+                observer.observe(element, { box: 'border-box' }),
+            );
+        },
+    };
+}
+
 export function registerNebulaMenu(): void {
     document.addEventListener('alpine:init', () => {
         window.Alpine.data('nebulaMenuSidebar', (config: MenuConfig) =>
             createNebulaMenuSidebar(config),
         );
-        window.Alpine.data('nebulaMenuTop', () => ({}));
+        window.Alpine.data('nebulaMenuTop', () => createNebulaMenuTop());
         window.Alpine.data('nebulaMenuMagento', () => createNebulaMenuMagento());
     });
 }

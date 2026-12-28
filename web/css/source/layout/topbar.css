@@ -3,10 +3,14 @@
   @apply flex flex-col min-h-screen;
   min-width: 0;
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
+  --nebula-topbar-min-height: 4.3125rem;
+  /* The top menu script replaces this with the rendered bar height. */
+  --nebula-topbar-height: var(--nebula-topbar-min-height);
 }
 .nebula-topbar {
   @apply flex items-center sticky top-0 z-40 py-2 border-b border-nebula-800;
+  min-height: var(--nebula-topbar-min-height);
   background: linear-gradient(
     to right,
     var(--color-nebula-950),
