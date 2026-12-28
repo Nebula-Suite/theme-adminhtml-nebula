@@ -9,7 +9,7 @@ $headerDate = $block->getData('header_date');
 ?>
 <button @click="$store.nebula.toggleSidebar()"
     :aria-expanded="$store.nebula.sidebarCollapsed ? 'false' : 'true'"
-    class="nebula-header-sidebar-toggle nebula-accent-fg flex items-center justify-center h-9 w-9 rounded-lg transition cursor-pointer"
+    class="nebula-header-sidebar-toggle nebula-accent-fg items-center justify-center h-9 w-9 rounded-lg transition cursor-pointer"
         title="<?= $block->escapeHtmlAttr(__('Toggle sidebar')) ?>">
     <i class="fa-solid text-sm"
        :class="$store.nebula.sidebarCollapsed ? 'fa-angles-right' : 'fa-angles-left'"></i>

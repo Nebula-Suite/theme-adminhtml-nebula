@@ -194,27 +194,67 @@ function createNebulaMenuMagento() {
 
 /**
  * Publishes the rendered top and action bar heights, which other sticky elements offset by.
+ * Does nothing with the side menu.
+ * @returns The bars that were measured.
+ */
+export function publishBarHeights(): HTMLElement[] {
+    const layout = document.querySelector<HTMLElement>('.nebula-admin-layout-top');
+    const bar = layout?.querySelector<HTMLElement>('.nebula-topbar');
+    if (!layout || !bar) return [];
+    const actions = Array.from(
+        layout.querySelectorAll<HTMLElement>('.nebula-page-actions, .nebula-form-actions-bar'),
+    );
+    const height = Math.max(0, ...actions.map((element) => element.offsetHeight));
+    layout.style.setProperty('--nebula-topbar-height', `${bar.offsetHeight}px`);
+    layout.style.setProperty('--nebula-actions-height', `${height}px`);
+    return [bar, ...actions];
+}
+
+/**
+ * Keeps the published bar heights current.
  * @returns The Alpine component for the horizontal menu.
  */
-export function createNebulaMenuTop(): { init(this: { $el: HTMLElement }): void } {
+export function createNebulaMenuTop(): { init(): void } {
     return {
         init() {
-            const bar = this.$el.closest<HTMLElement>('.nebula-topbar');
-            const layout = bar?.closest<HTMLElement>('.nebula-admin-layout-top');
-            if (!bar || !layout) return;
-            const actions = Array.from(
-                layout.querySelectorAll<HTMLElement>(
-                    '.nebula-page-actions, .nebula-form-actions-bar',
-                ),
-            );
-            const observer = new ResizeObserver(() => {
-                const height = Math.max(0, ...actions.map((element) => element.offsetHeight));
-                layout.style.setProperty('--nebula-topbar-height', `${bar.offsetHeight}px`);
-                layout.style.setProperty('--nebula-actions-height', `${height}px`);
-            });
-            [bar, ...actions].forEach((element) =>
+            const observer = new ResizeObserver(() => publishBarHeights());
+            publishBarHeights().forEach((element) =>
                 observer.observe(element, { box: 'border-box' }),
             );
+        },
+    };
+}
+
+/**
+ * The panel that holds the horizontal menu on narrow screens.
+ * @returns The Alpine component for the menu button and its panel.
+ */
+export function createNebulaTopbarPanel() {
+    return {
+        open: false,
+
+        close(): void {
+            this.open = false;
+        },
+
+        /**
+         * Closes once focus moves elsewhere, so the panel never covers the focused control.
+         * @param event The focusout event, listened for on the panel's wrapper.
+         */
+        closeOnFocusLeave(event: FocusEvent): void {
+            const wrapper = event.currentTarget as HTMLElement;
+            const next = event.relatedTarget as Node | null;
+            if (next && !wrapper.contains(next)) this.close();
+        },
+
+        /**
+         * Closes and returns focus to the menu button.
+         * @param toggle The menu button.
+         */
+        dismiss(toggle: HTMLElement): void {
+            if (!this.open) return;
+            this.close();
+            toggle.focus();
         },
     };
 }
@@ -225,6 +265,7 @@ export function registerNebulaMenu(): void {
             createNebulaMenuSidebar(config),
         );
         window.Alpine.data('nebulaMenuTop', () => createNebulaMenuTop());
+        window.Alpine.data('nebulaTopbarPanel', () => createNebulaTopbarPanel());
         window.Alpine.data('nebulaMenuMagento', () => createNebulaMenuMagento());
     });
 }

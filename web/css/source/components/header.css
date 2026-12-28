@@ -71,6 +71,11 @@
     color: var(--color-nebula-100);
 }
 
+/* Display lives here, not on the template, so the top menu layout can hide it. */
+.nebula-header-sidebar-toggle {
+    display: flex;
+}
+
 .nebula-header-sidebar-toggle:hover {
     background: var(--color-nebula-800);
     color: var(--color-white);
@@ -102,6 +107,13 @@
 
 .nebula-topbar .nebula-header-date {
     color: var(--rail-date-fg);
+}
+
+/* The pill centres on the bar, which is where the section icons sit until here. */
+@media (max-width: 1279px) {
+    .nebula-topbar .nebula-header-date {
+        display: none;
+    }
 }
 
 .nebula-topbar .nebula-header-icon-trigger:hover,

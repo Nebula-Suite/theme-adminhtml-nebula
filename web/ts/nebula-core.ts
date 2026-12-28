@@ -38,7 +38,7 @@ import { bootConfigValidation } from './components/config-validation';
 import { registerMediaSynchronize } from './components/media-synchronize';
 import { registerValidateVat } from './components/validate-vat';
 import { registerConfigRegion } from './components/config-region';
-import { registerNebulaMenu } from './components/menu';
+import { publishBarHeights, registerNebulaMenu } from './components/menu';
 import { registerStorePicker } from './components/store-picker';
 import { registerTaxRateLocation } from './components/tax-rate-location';
 import { registerCountryRegion } from './components/country-region';
@@ -182,6 +182,8 @@ function bootSystemConfig(): void {
     bootTestConnection();
     bootScopeHint();
     bootImagePreview();
+    // Alpine has not started yet, and the deep link scroll needs the offsets now.
+    publishBarHeights();
     // Last: the group it opens may contain fields the two boots above just wired.
     bootConfigDeepLink();
 }
