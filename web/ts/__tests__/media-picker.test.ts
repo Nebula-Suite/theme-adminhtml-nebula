@@ -339,3 +339,62 @@ describe('the response envelope', () => {
         expect(component.errorMessage).toBe('The requested media path is invalid.');
     });
 });
+
+describe('a refused delete', () => {
+    const refusal = 'Cannot delete: still used in CMS content.';
+
+    function refuse(ids: string[]) {
+        return vi.fn(async (input: string, init?: RequestInit) => {
+            const id = (init?.body as FormData | undefined)?.get('file');
+
+            if (input === CONFIG.deleteFileUrl && ids.includes(String(id))) {
+                return { ok: true, json: async () => ({ success: false, message: refusal }) } as unknown as Response;
+            }
+
+            return jsonResponse(contents([file('a')]));
+        });
+    }
+
+    it('closes the dialog and keeps the reason on screen', async () => {
+        const component = mount();
+        vi.stubGlobal('fetch', refuse(['a']));
+
+        component.openDeleteDialog(file('a'));
+        await component.confirmDeleteFile();
+
+        expect(component.deleteDialogOpen).toBe(false);
+        expect(component.errorMessage).toBe(refusal);
+        expect(component.busy).toBe(false);
+    });
+
+    it('reloads the listing, so files a bulk delete already removed disappear', async () => {
+        const component = mount();
+        const fetchMock = refuse(['b']);
+        vi.stubGlobal('fetch', fetchMock);
+
+        component.applyContents(contents([file('a'), file('b')]));
+        component.bulkSelected = { a: true, b: true };
+        component.openBulkDeleteDialog();
+        await component.confirmDeleteFile();
+
+        expect(component.files.map((f: { id: string }) => f.id)).toEqual(['a']);
+        expect(component.errorMessage).toBe(refusal);
+    });
+
+    it('returns focus to the refused file', async () => {
+        const component = mount();
+        vi.stubGlobal('fetch', refuse(['b']));
+        const root = document.createElement('div');
+        root.innerHTML = '<button data-file-id="a"></button><button data-file-id="b"></button>';
+        document.body.append(root);
+        component.$root = root;
+        component.$nextTick = (callback: () => void) => callback();
+
+        component.bulkSelected = { a: true, b: true };
+        component.openBulkDeleteDialog();
+        await component.confirmDeleteFile();
+
+        expect(document.activeElement?.getAttribute('data-file-id')).toBe('b');
+        root.remove();
+    });
+});

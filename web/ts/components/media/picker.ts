@@ -1233,9 +1233,11 @@ export function registerMediaPicker(): void {
 
                 this.busy = true;
                 this.errorMessage = '';
+                let current = '';
 
                 try {
                     for (const id of ids) {
+                        current = id;
                         await this.sendDelete(id);
 
                         if (this.inspected?.id === id) {
@@ -1248,10 +1250,32 @@ export function registerMediaPicker(): void {
                     await this.load(this.currentPath.id, this.page);
                     this.closeDeleteDialog();
                 } catch (error) {
-                    this.errorMessage = error instanceof Error ? error.message : t('Unable to delete the image.');
+                    const message = error instanceof Error ? error.message : t('Unable to delete the image.');
+
+                    this.closeDeleteDialog();
+                    // A bulk delete may have removed some files before the refusal.
+                    await this.load(this.currentPath.id, this.page);
+                    // Last, because load() clears the message.
+                    this.errorMessage = message;
+                    this.focusFile(current);
                 } finally {
                     this.busy = false;
                 }
+            },
+
+            /**
+             * Moves focus to a file's tile, or to the message when the tile is gone.
+             *
+             * @param fileId
+             */
+            focusFile(fileId: string): void {
+                const component = this as unknown as { $root: HTMLElement; $nextTick?(callback: () => void): void };
+
+                component.$nextTick?.(() => {
+                    const tile = component.$root.querySelector<HTMLElement>(`[data-file-id="${fileId}"]`);
+
+                    (tile ?? component.$root.querySelector<HTMLElement>('[role="alert"]'))?.focus();
+                });
             },
 
             async sendDelete(fileId: string): Promise<void> {
