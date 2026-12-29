@@ -416,11 +416,17 @@ export interface RuleConditionData {
     conditions?: RuleConditionData[];
 }
 
+export type RuleType = 'catalog' | 'sales' | 'sales_actions';
+
 export interface RuleEditorConfig {
     availableAttributes?: RuleAttribute[];
     conditionTypes?: RuleConditionTypeOption[];
-    ruleType?: 'catalog' | 'sales';
+    ruleType?: RuleType;
     fieldPrefix?: string;
+    /** Which of the form's trees this editor holds: names the posted fields and the store entry. */
+    modelKey?: 'conditions' | 'actions';
+    /** Condition class of a new group. */
+    combineClass?: string;
     conditions?: RuleConditionData;
     registerModel?: boolean;
     /** Generic selection endpoint for the SKU product picker (source=catalog_product). */

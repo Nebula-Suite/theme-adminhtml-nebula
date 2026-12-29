@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import Alpine from 'alpinejs';
 import {
     buildNode,
     createRuleEditor,
@@ -6,6 +7,7 @@ import {
     getOperatorsForType,
     serializeNode,
 } from '../rule-editor';
+import { createModelStore } from '../models';
 import type { RuleNode, SerializedPair } from '../types';
 
 describe('getOperatorsForType', () => {
@@ -332,5 +334,35 @@ describe('createRuleEditor — value changes do not trigger _rerender', () => {
 
         expect(rerenderSpy).not.toHaveBeenCalled();
         expect(leafNode.value).toBe('0123456789');
+    });
+});
+
+describe('two editors on one form, as on a cart price rule', () => {
+    afterEach(() => {
+        delete (window as unknown as { Alpine?: unknown }).Alpine;
+    });
+
+    it('each keeps its own store entry, field names and group class', () => {
+        const store = createModelStore();
+        (window as unknown as { Alpine: unknown }).Alpine = { store: () => store, raw: Alpine.raw };
+        const combine = 'Magento\\SalesRule\\Model\\Rule\\Condition\\Product\\Combine';
+        const conditions = createRuleEditor({ ruleType: 'sales' });
+        const actions = createRuleEditor({ ruleType: 'sales_actions', modelKey: 'actions', combineClass: combine });
+        conditions.init();
+        actions.init();
+
+        const button = document.createElement('button');
+        button.dataset['action'] = 'add-group';
+        button.dataset['path'] = 'root';
+        actions._handleClick({ target: button } as unknown as Event);
+
+        const form = document.createElement('form');
+        store.serializeAll(form);
+        const posted = new FormData(form);
+
+        expect(posted.get('rule[conditions][1][type]')).toBe('Magento\\SalesRule\\Model\\Rule\\Condition\\Combine');
+        expect(posted.get('rule[actions][1][type]')).toBe(combine);
+        expect(posted.get('rule[actions][1--1][type]')).toBe(combine);
+        expect(posted.has('rule[conditions][1--1][type]')).toBe(false);
     });
 });

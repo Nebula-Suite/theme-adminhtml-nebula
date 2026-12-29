@@ -15,6 +15,7 @@ import type {
     RuleEditorConfig,
     RuleInputType,
     RuleNode,
+    RuleType,
     SerializedPair,
 } from './types';
 
@@ -95,14 +96,15 @@ export function serializeNode(
     path: string,
     prefix: string,
     pairs: SerializedPair[],
+    modelKey: 'conditions' | 'actions' = 'conditions',
 ): void {
-    const p = prefix + '[conditions][' + path + ']';
+    const p = prefix + '[' + modelKey + '][' + path + ']';
     pairs.push({ name: p + '[type]', value: node.className });
     if (node.type === 'combine') {
         pairs.push({ name: p + '[aggregator]', value: node.aggregator });
         pairs.push({ name: p + '[value]', value: '1' });
         node.children.forEach((child, i) => {
-            serializeNode(child, path + '--' + String(i + 1), prefix, pairs);
+            serializeNode(child, path + '--' + String(i + 1), prefix, pairs, modelKey);
         });
     } else {
         pairs.push({ name: p + '[attribute]', value: node.attribute ?? '' });
@@ -140,7 +142,7 @@ interface RuleEditorState {
     rootNode: RuleNode | null;
     availableAttributes: RuleAttribute[];
     conditionTypes: RuleConditionTypeOption[];
-    ruleType: 'catalog' | 'sales';
+    ruleType: RuleType;
     fieldPrefix: string;
     init(): void;
     serialize(): SerializedPair[];
@@ -192,7 +194,7 @@ interface SelectionRow {
     [key: string]: unknown;
 }
 
-function defaultCombineClass(ruleType: 'catalog' | 'sales'): string {
+function defaultCombineClass(ruleType: RuleType): string {
     return ruleType === 'sales'
         ? 'Magento\\SalesRule\\Model\\Rule\\Condition\\Combine'
         : 'Magento\\CatalogRule\\Model\\Rule\\Condition\\Combine';
@@ -208,6 +210,8 @@ export function createRuleEditor(config: RuleEditorConfig = {}): RuleEditorState
     const conditionTypes = config.conditionTypes ?? [];
     const ruleType = config.ruleType ?? 'catalog';
     const fieldPrefix = config.fieldPrefix ?? 'rule';
+    const modelKey = config.modelKey ?? 'conditions';
+    const combineClass = config.combineClass ?? defaultCombineClass(ruleType);
     const productSearchUrl = config.productSearchUrl ?? '';
     const productResolveUrl = config.productResolveUrl ?? '';
     const formKey = config.formKey ?? '';
@@ -243,7 +247,7 @@ export function createRuleEditor(config: RuleEditorConfig = {}): RuleEditorState
                 this.rootNode = {
                     id: nextId(),
                     type: 'combine',
-                    className: defaultCombineClass(this.ruleType),
+                    className: combineClass,
                     aggregator: 'all',
                     attribute: null,
                     operator: '==',
@@ -255,7 +259,7 @@ export function createRuleEditor(config: RuleEditorConfig = {}): RuleEditorState
 
             const models = window.Alpine?.store('nebulaModels') as NebulaModelStore | undefined;
             if (config.registerModel !== false && models) {
-                models.register('section:conditions', {
+                models.register('section:' + modelKey, {
                     serialize: () => this.serialize(),
                 });
             }
@@ -273,7 +277,7 @@ export function createRuleEditor(config: RuleEditorConfig = {}): RuleEditorState
 
         serialize(this: RuleEditorState): SerializedPair[] {
             const pairs: SerializedPair[] = [];
-            if (this.rootNode) serializeNode(this.rootNode, '1', this.fieldPrefix, pairs);
+            if (this.rootNode) serializeNode(this.rootNode, '1', this.fieldPrefix, pairs, modelKey);
             return pairs;
         },
 
@@ -309,7 +313,7 @@ export function createRuleEditor(config: RuleEditorConfig = {}): RuleEditorState
                 parent.children.push({
                     id: nextId(),
                     type: 'combine',
-                    className: defaultCombineClass(this.ruleType),
+                    className: combineClass,
                     aggregator: 'all',
                     attribute: null,
                     operator: '==',
