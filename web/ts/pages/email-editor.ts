@@ -22,7 +22,9 @@ import type {
     PreviewTransport,
     VarsMode,
 } from '../email/types';
-import type { NebulaQuillController } from '../fields/quill';
+import { escapeAttr } from '../fields/emailTokenModel';
+import type { EmailQuillController } from '../fields/emailTokenBlots';
+import { placeInsertion } from '../email/placeInsertion';
 import { splitTemplateContent, joinTemplateContent } from '../email/templateContent';
 import type { TemplateParts } from '../email/templateContent';
 import { scopeCss } from '../email/scopeCss';
@@ -127,7 +129,7 @@ export function registerEmailEditor(): void {
             // Visual (Quill) tab. It edits ONLY the middle content between the
             // header/footer includes (visualParts carries the wrap), is mounted
             // lazily, and rewrites the source only on a real edit (visualDirty).
-            visualController: null as NebulaQuillController | null,
+            visualController: null as EmailQuillController | null,
             visualParts: null as TemplateParts | null,
             // The last middle source the visual editor emitted. onChange fires for
             // benign DOM mutations too (Quill's observer sees the block-preview iframe
@@ -136,7 +138,7 @@ export function registerEmailEditor(): void {
             // from ever dirtying the document — only a real content change does.
             visualLastSrc: '' as string,
             visualDirty: false,
-            visualComplex: false,
+            visualReadOnly: false,
             // Trans (⇄) popup: a double-clicked trans box edits its base text here. The
             // promise resolves when the merchant saves/cancels; the Quill layer then
             // replaces the box. (Per-language translations arrive in v2.)
@@ -321,13 +323,12 @@ export function registerEmailEditor(): void {
              * which tokenizes each `{{directive}}` into a typed, styled box/chip and
              * serializes them back to exact source on change. Guard: onChange fires
              * only on a real edit, so opening-without-editing never rewrites the
-             * source; a table-based middle still gets a reformat warning.
+             * source. A middle Quill cannot rebuild byte for byte opens read only.
              */
             openVisual(): void {
                 const host = this.$refs?.['visualHost'] as HTMLElement | undefined;
                 const parts = splitTemplateContent(this.core?.getSource() ?? '');
                 this.visualParts = parts;
-                this.visualComplex = /<table[\s>]/i.test(parts.content);
                 if (!host || !this.core) {
                     return;
                 }
@@ -342,6 +343,7 @@ export function registerEmailEditor(): void {
                     // `'silent'` and so fires no `onChange`, leaving the tab clean.
                     this.visualController.setHtml(parts.content);
                     this.visualLastSrc = this.visualController.getHtml();
+                    this.visualReadOnly = this.visualController.isReadOnly();
                     void this.renderBlockCards();
                     void this.applyEmailStyles();
                     return;
@@ -371,6 +373,7 @@ export function registerEmailEditor(): void {
                         onEditTrans: (current) => this.openTransPopup(current),
                     },
                 );
+                this.visualReadOnly = this.visualController.isReadOnly();
                 this.visualLastSrc = this.visualController.getHtml();
                 void this.renderBlockCards();
                 void this.applyEmailStyles();
@@ -563,17 +566,32 @@ export function registerEmailEditor(): void {
             },
 
             // ── Insert helpers (bridge Nebula's existing pickers) ────────────
+            /** Insert at the caret of the open tab. A read only Visual tab inserts in the source. */
+            insertIntoSource(text: string): void {
+                if (this.activeTab === 'visual' && this.visualController && !this.visualReadOnly) {
+                    this.visualController.insert(text);
+                    return;
+                }
+                const rebuild = window.NebulaQuill?.rebuildEmailSource;
+                this.core?.insertIntoSource(
+                    text,
+                    rebuild && ((source, change) => placeInsertion(source, change, rebuild)),
+                );
+                if (this.activeTab === 'visual') {
+                    this.openVisual();
+                }
+            },
             async insertVariable(): Promise<void> {
                 const directive = await window.NebulaDirective?.openVariable?.();
                 if (directive) {
-                    this.core?.insertIntoSource(directive);
+                    this.insertIntoSource(directive);
                 }
             },
             async insertImage(): Promise<void> {
                 const media = (window as unknown as { NebulaMedia?: MediaApi }).NebulaMedia;
                 const selection = await media?.open?.();
                 if (selection?.src) {
-                    this.core?.insertIntoSource(`<img src="${selection.src}" alt="" />`);
+                    this.insertIntoSource(`<img src="${escapeAttr(selection.src)}" alt="">`);
                 }
             },
 
