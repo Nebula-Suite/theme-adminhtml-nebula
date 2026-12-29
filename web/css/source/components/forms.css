@@ -1130,21 +1130,6 @@ body.dark .nebula-page-actions .text-gray-400,
     color: light-dark(#4d5156, #9aa0a6);
 }
 
-.nebula-serp__star {
-    width: 0.875rem;
-    height: 0.875rem;
-    color: #fbbc04;
-}
-
-.nebula-serp__star--empty {
-    color: light-dark(#dadce0, #5f6368);
-}
-
-.nebula-serp__meta {
-    font-size: var(--nebula-font-size-xs);
-    color: light-dark(#70757a, #9aa0a6);
-}
-
 /* Caption above and below the card, this one in the admin's own voice. */
 .nebula-serp-note {
     font-size: var(--nebula-font-size-xs);
