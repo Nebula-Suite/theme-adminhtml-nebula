@@ -411,9 +411,13 @@ export interface RuleConditionData {
     type?: string;
     aggregator?: 'all' | 'any';
     attribute?: string | null;
-    operator?: string;
-    value?: string | number | boolean | null;
-    conditions?: RuleConditionData[];
+    /** Which item of a configurable or bundle the attribute is read from: "parent" or "children". */
+    attribute_scope?: string | null;
+    operator?: string | null;
+    value?: string | number | boolean | null | (string | number)[];
+    conditions?: RuleConditionData[] | Record<string, RuleConditionData>;
+    /** Settings of condition types the editor does not know. */
+    [setting: string]: unknown;
 }
 
 export type RuleType = 'catalog' | 'sales' | 'sales_actions';
@@ -446,4 +450,6 @@ export interface RuleNode {
     value: string;
     inputType: RuleInputType;
     children: RuleNode[];
+    /** The condition as stored, without its children. Gone once another attribute is chosen. */
+    loaded?: RuleConditionData;
 }
