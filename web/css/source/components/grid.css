@@ -135,6 +135,17 @@ select.nebula-grid-input:not(.nebula-grid-input--toolbar) {
     --nebula-select-caret-size: 0.875rem;
 }
 
+/* A percentage-wide select adds nothing to its column's minimum width, so auto
+   table layout can shrink the column until the chosen value is cut off. Sized to
+   its value it holds the column open, and min-width still fills a wider one. */
+@supports (field-sizing: content) {
+    .nebula-grid__filter-cell select.nebula-grid-input {
+        width: auto;
+        min-width: 100%;
+        field-sizing: content;
+    }
+}
+
 /* Two-input filters (range, date) live behind a popover so they cost one button of
    width in the filter row instead of two inputs. */
 .nebula-grid__popover-label {

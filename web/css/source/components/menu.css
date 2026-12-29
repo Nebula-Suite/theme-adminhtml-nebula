@@ -185,7 +185,8 @@
 .nebula-menu__item.is-selected,
 .nebula-menu__item.is-selected:hover {
     background: color-mix(in srgb, var(--nebula-primary) 12%, transparent);
-    color: var(--nebula-link);
+    /* The bare link colour is under 4.5:1 on this tint in some skins. */
+    color: color-mix(in srgb, var(--nebula-link), var(--nebula-text-primary) 20%);
     font-weight: 500;
 }
 
