@@ -46,18 +46,10 @@
     width: 2rem;
     height: 2rem;
     border-radius: var(--nebula-radius-full);
-      background: color-mix(in srgb, var(--nebula-button-primary-bg) 18%, var(--color-nebula-50));
+    background: color-mix(in srgb, var(--color-nebula-500) 18%, var(--nebula-bg-primary));
     font-size: var(--nebula-font-size-xs);
     font-weight: 600;
-    /* The brand colour on an 18% tint of itself measures 4.32:1 — under AA for
-       12px text by a margin too small to see and too small to keep. Mixing the
-       ink 15% toward black leaves the tint alone and reads 5.42. */
-    color: color-mix(in srgb, var(--nebula-button-primary-bg), black 15%);
-}
-
-.dark .nebula-header-avatar {
-    background: color-mix(in srgb, var(--nebula-button-primary-bg) 26%, var(--color-nebula-950));
-    color: var(--color-nebula-100);
+    color: var(--nebula-text-primary);
 }
 
 /* The header sets no text colour of its own, so the trigger states one rather
@@ -77,6 +69,11 @@
 .dark .nebula-user-trigger:focus-visible {
     background: color-mix(in srgb, var(--nebula-button-primary-bg) 22%, var(--color-nebula-950));
     color: var(--color-nebula-100);
+}
+
+/* Display lives here, not on the template, so the top menu layout can hide it. */
+.nebula-header-sidebar-toggle {
+    display: flex;
 }
 
 .nebula-header-sidebar-toggle:hover {
@@ -110,6 +107,13 @@
 
 .nebula-topbar .nebula-header-date {
     color: var(--rail-date-fg);
+}
+
+/* The pill centres on the bar, which is where the section icons sit until here. */
+@media (max-width: 1279px) {
+    .nebula-topbar .nebula-header-date {
+        display: none;
+    }
 }
 
 .nebula-topbar .nebula-header-icon-trigger:hover,

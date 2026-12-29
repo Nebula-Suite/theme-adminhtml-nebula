@@ -10,11 +10,20 @@ $data = $block->getNebulaMenuData();
 $items = $data['items'];
 $activeParents = $data['activeParents'];
 ?>
-<div x-data="nebulaMenuTop()" class="nebula-topbar-menu flex flex-row items-center gap-1 flex-nowrap px-3 py-2">
+<div x-data="nebulaTopbarPanel()" @click.outside="close()" @focusout="closeOnFocusLeave($event)"
+     @keydown.escape="dismiss($refs.toggle)">
+<button type="button" x-ref="toggle" @click="open = !open" :aria-expanded="open" aria-controls="nebula-topbar-menu"
+        aria-label="<?= htmlspecialchars((string) __('Menu'), ENT_QUOTES) ?>"
+        class="nebula-topbar-item nebula-topbar-toggle">
+    <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5"/>
+    </svg>
+</button>
+<div id="nebula-topbar-menu" x-data="nebulaMenuTop()" class="nebula-topbar-menu" :class="open && 'is-open'">
     <?php foreach ($items as $item): ?>
         <?php $isActive = ($item['isActive'] || $item['isActiveParent']); ?>
         <?php if ($item['hasChildren']): ?>
-            <div class="relative shrink-0" x-data="{ open: false, tip: false }" @click.outside="open = false; tip = false">
+            <div class="nebula-topbar-entry" x-data="{ open: false, tip: false }" @click.outside="open = false; tip = false">
                 <button @click="open = !open" :aria-expanded="open"
                         @mouseenter="tip = true"
                         @mouseleave="tip = false"
@@ -24,6 +33,7 @@ $activeParents = $data['activeParents'];
                         aria-label="<?= htmlspecialchars($item['title'], ENT_QUOTES) ?>"
                         class="nebula-topbar-item<?= $isActive ? ' is-active' : '' ?>">
                     <?= /* @noEscape */ $block->renderIcon($item['id'], 'text-sm') ?>
+                    <span class="nebula-topbar-label"><?= htmlspecialchars($item['title'], ENT_QUOTES) ?></span>
                 </button>
 
                 <div x-show="tip && !open"
@@ -70,7 +80,7 @@ $activeParents = $data['activeParents'];
                 </div>
             </div>
         <?php else: ?>
-            <div class="relative shrink-0" x-data="{ tip: false }">
+            <div class="nebula-topbar-entry" x-data="{ tip: false }">
                 <a href="<?= htmlspecialchars($item['url'], ENT_QUOTES) ?>"
                    @mouseenter="tip = true"
                    @mouseleave="tip = false"
@@ -79,6 +89,7 @@ $activeParents = $data['activeParents'];
                    aria-label="<?= htmlspecialchars($item['title'], ENT_QUOTES) ?>"
                    class="nebula-topbar-item shrink-0<?= $item['isActive'] ? ' is-active' : '' ?>">
                     <?= /* @noEscape */ $block->renderIcon($item['id'], 'text-sm') ?>
+                    <span class="nebula-topbar-label"><?= htmlspecialchars($item['title'], ENT_QUOTES) ?></span>
                 </a>
                 <div x-show="tip"
                      x-cloak
@@ -90,4 +101,4 @@ $activeParents = $data['activeParents'];
         <?php endif; ?>
     <?php endforeach; ?>
 </div>
-
+</div>

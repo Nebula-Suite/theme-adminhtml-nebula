@@ -19,8 +19,14 @@
 .nebula-brief-headline {
   margin: 0.25rem 0 0;
   max-width: 70ch;
+  min-height: 2lh;
   font-size: var(--nebula-font-size-base);
   color: var(--nebula-text-primary);
+}
+@media (max-width: 40rem) {
+  .nebula-brief-headline {
+    min-height: 3lh;
+  }
 }
 .nebula-brief-scope {
   display: flex;

@@ -40,7 +40,7 @@
     display: grid;
     gap: var(--nebula-spacing-md);
     position: sticky;
-    top: var(--nebula-spacing-lg);
+    top: calc(var(--nebula-topbar-height, 0px) + var(--nebula-spacing-lg));
 }
 
 .nebula-bundle-option__head {

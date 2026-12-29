@@ -4,6 +4,7 @@ import type {
     EmailEditorMode,
     EmailTemplateType,
     PreviewRequest,
+    PlaceInsertion,
     PreviewResponse,
     PreviewState,
     PreviewTransport,
@@ -38,6 +39,7 @@ export interface EmailEditorDeps {
 export interface EmailEditorContext {
     mode: EmailEditorMode;
     templateId: number | null;
+    entityType?: string | null | undefined;
     type: EmailTemplateType;
     formKey: string;
 }
@@ -133,8 +135,8 @@ export class EmailEditorCore {
 
     // ── Insert helpers (delegate to the source editor, which re-fires change) ─
 
-    insertIntoSource(text: string): void {
-        this.deps.source.insertAtCursor(text);
+    insertIntoSource(text: string, place?: PlaceInsertion): void {
+        this.deps.source.insertAtCursor(text, place);
     }
 
     /** The current HTML body — the visual (Quill) editor seeds itself from this. */
@@ -250,6 +252,7 @@ export class EmailEditorCore {
         return {
             mode: this.deps.context.mode,
             templateId: this.deps.context.templateId,
+            entityType: this.deps.context.entityType ?? null,
             type: this.deps.context.type,
             text: this.deps.source.getValue(),
             styles: this.deps.styles.getValue(),

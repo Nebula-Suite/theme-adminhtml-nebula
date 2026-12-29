@@ -14,18 +14,33 @@
 // so registering these on the shared Quill class does not disturb the CMS editor.
 import Quill from 'quill';
 import type Embed from 'quill/blots/embed';
+import type Image from 'quill/formats/image';
 
 import type { NebulaQuillController } from './quill';
 import { buildSimpleToolbar, guardQuillSelection, swapEditorHtml } from './quill';
 import {
     tokenizeEmailBody,
-    serializeEmailBody,
     renderTransInner,
+    transRawModifier,
     EMAIL_TOKEN_CLASS,
 } from './emailTokenModel';
+import { frameSource, rebuildSource } from './emailVisualDocument';
+import type { FramedSource } from './emailVisualDocument';
 
 const EmbedBlot = Quill.import('blots/embed') as typeof Embed;
 const BlockEmbedBlot = Quill.import('blots/block/embed') as typeof Embed;
+const ImageBlot = Quill.import('formats/image') as typeof Image;
+
+/** Quill's image drops an empty `alt`, which tells a screen reader to skip a decorative image. */
+class EmptyAltImage extends ImageBlot {
+    override format(name: string, value: string): void {
+        if (name === 'alt' && value === '') {
+            this.domNode.setAttribute('alt', '');
+            return;
+        }
+        super.format(name, value);
+    }
+}
 
 let registered = false;
 
@@ -106,6 +121,8 @@ export function registerEmailTokenBlots(): void {
         n.textContent = 'end';
     });
 
+    Quill.register(EmptyAltImage, true);
+
     registered = true;
 }
 
@@ -120,7 +137,7 @@ function buildTransDirective(text: string, bindings: string): string {
     // var chip + `"}}` and ship corrupt source.
     const safe = text.replace(/\{\{|\}\}/g, '').replace(/\s*\r?\n\s*/g, ' ');
     const escaped = safe.replace(/([\\"])/g, '\\$1');
-    return `{{trans "${escaped}"${bindings ? ' ' + bindings : ''}}}`;
+    return `{{trans "${escaped}"${bindings ? ' ' + bindings : ''}${transRawModifier(safe, bindings)}}}`;
 }
 
 /** UI callbacks the shell supplies so the Quill layer stays free of Alpine/pickers. */
@@ -133,19 +150,72 @@ export interface EmailQuillOptions {
     ) => Promise<{ text: string; bindings: string } | null>;
 }
 
+/** Controller of the email Visual tab. */
+export interface EmailQuillController extends NebulaQuillController {
+    /** True when the loaded source cannot be rebuilt exactly, so the editor refuses edits. */
+    isReadOnly(): boolean;
+    /** Insert source at the caret, as an edit of the user. Does nothing when read only. */
+    insert(source: string): void;
+}
+
+interface LoadedSource {
+    framed: FramedSource;
+    /** True when the untouched editor rebuilds the source byte for byte. */
+    isExact: boolean;
+}
+
+/**
+ * Load template source into an editor.
+ *
+ * @param editor The editor.
+ * @param source The template body.
+ * @returns What {@link rebuildSource} needs, and whether it gives the source back.
+ */
+function loadSource(editor: Quill, source: string): LoadedSource {
+    const framed = frameSource(source);
+    try {
+        swapEditorHtml(editor, tokenizeEmailBody(source, { keepBlocksInLines: true }), { keepLastLine: true });
+
+        return { framed, isExact: rebuildSource(editor.root, framed) === source };
+    } catch {
+        return { framed, isExact: false };
+    }
+}
+
+let detachedEditor: Quill | null = null;
+
+/**
+ * Rebuild source the way the Visual tab would write it after an edit, without showing it.
+ *
+ * @param source The template body.
+ * @returns The rebuilt source, equal to the input when the Visual tab can edit it.
+ */
+export function rebuildEmailSource(source: string): string {
+    if (!detachedEditor) {
+        registerEmailTokenBlots();
+        detachedEditor = new Quill(document.createElement('div'), { modules: { toolbar: false } });
+        guardQuillSelection(detachedEditor);
+    }
+
+    return rebuildSource(detachedEditor.root, loadSource(detachedEditor, source).framed);
+}
+
 /**
  * Create a Quill editor for the email Visual tab: registers the token blots, mounts a
  * compact snow toolbar (shared with {@link createStandaloneQuill}), and swaps the model's
  * tokenize/serialize in place of raw HTML — `value`/`onChange` carry `{{directive}}` source,
  * never Quill's own HTML. `options` wire the double-click editors (variable picker, trans
  * popup) supplied by the shell.
+ *
+ * Source the untouched editor cannot rebuild exactly loads read only, and `getHtml` then
+ * returns it as given.
  */
 export function createEmailQuill(
     host: HTMLElement,
     value: string,
     onChange: (src: string) => void,
     options: EmailQuillOptions = {},
-): NebulaQuillController {
+): EmailQuillController {
     registerEmailTokenBlots();
 
     const toolbar = buildSimpleToolbar();
@@ -163,16 +233,28 @@ export function createEmailQuill(
     // Through the seam, not around it: this runs on mount AND on every Visual-tab re-entry
     // (`pages/email-editor.ts`), which is the #221 sequence. `swapEditorHtml` handles the empty
     // case, so there is no blank-content branch here.
-    const paste = (src: string): void => {
-        swapEditorHtml(editor, tokenizeEmailBody(src ?? ''));
+    let source = '';
+    let framed = frameSource('');
+    let readOnly = false;
+    const load = (src: string): void => {
+        source = src;
+        const loaded = loadSource(editor, source);
+        framed = loaded.framed;
+        readOnly = !loaded.isExact;
+        editor.enable(!readOnly);
+        toolbar.hidden = readOnly;
     };
+    const currentSource = (): string => (readOnly ? source : rebuildSource(editor.root, framed));
 
-    paste(value);
+    load(value ?? '');
 
     // Double-click a token to edit it: variable chips open the picker, trans boxes open the
     // popup. Both replace the atomic embed in place (delete + re-tokenize the new directive),
     // which pastes as 'user' so `onChange` fires and the source updates.
     editor.root.addEventListener('dblclick', (event) => {
+        if (readOnly) {
+            return;
+        }
         const target = event.target;
         let el = target instanceof HTMLElement ? target.closest<HTMLElement>('[data-token]') : null;
         if (!el) {
@@ -216,17 +298,26 @@ export function createEmailQuill(
 
     // No suppress flag. `swapEditorHtml` applies as `'silent'`, which emits no `text-change` at
     // all, so a swap cannot reach this handler and a guard around it could never fire. The
-    // handler's own `source === 'user'` test is what keeps programmatic edits out.
-    editor.on('text-change', (_delta, _oldDelta, source) => {
-        if (source === 'user') {
-            onChange(serializeEmailBody(editor.root));
+    // handler's own `origin === 'user'` test is what keeps programmatic edits out.
+    editor.on('text-change', (_delta, _oldDelta, origin) => {
+        if (origin === 'user' && !readOnly) {
+            onChange(currentSource());
         }
     });
 
     return {
-        getHtml: (): string => serializeEmailBody(editor.root),
+        getHtml: currentSource,
         setHtml: (src: string): void => {
-            paste(src);
+            load(src ?? '');
+        },
+        isReadOnly: (): boolean => readOnly,
+        insert: (inserted: string): void => {
+            if (readOnly) {
+                return;
+            }
+            const range = editor.getSelection(true);
+            const index = range ? range.index + range.length : editor.getLength() - 1;
+            editor.clipboard.dangerouslyPasteHTML(index, tokenizeEmailBody(inserted), 'user');
         },
         destroy: (): void => {
             toolbar.remove();

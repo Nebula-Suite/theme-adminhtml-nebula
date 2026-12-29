@@ -147,11 +147,16 @@ body.sidebar-collapsed .nebula-sidebar-nav li > button[title="Unpin"] {
 }
 
 /* Footer */
+/* The sidebar is dark in every skin, so a lightness floor keeps small text at 4.5:1 and keeps the skin's hue.
+   text-active alone is not safe here: a skin may choose it for the active row's own fill. */
+.nebula-sidebar {
+  --nebula-sidebar-ink: oklch(from var(--nebula-sidebar-text-muted) max(l, 0.9) c h);
+}
 .nebula-sidebar-footer-ink {
-  color: var(--nebula-sidebar-text-muted);
+  color: var(--nebula-sidebar-ink);
 }
 .nebula-sidebar-footer-ink:hover {
-  color: var(--nebula-sidebar-text-active);
+  color: oklch(from var(--nebula-sidebar-text-active) max(l, 0.96) c h);
 }
 body.sidebar-collapsed .nebula-sidebar .nebula-sidebar-footer-text {
   @apply hidden;

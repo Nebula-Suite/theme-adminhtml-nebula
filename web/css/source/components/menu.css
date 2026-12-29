@@ -185,7 +185,8 @@
 .nebula-menu__item.is-selected,
 .nebula-menu__item.is-selected:hover {
     background: color-mix(in srgb, var(--nebula-primary) 12%, transparent);
-    color: var(--nebula-link);
+    /* The bare link colour is under 4.5:1 on this tint in some skins. */
+    color: color-mix(in srgb, var(--nebula-link), var(--nebula-text-primary) 20%);
     font-weight: 500;
 }
 
@@ -429,6 +430,6 @@
 }
 
 .nebula-sidebar-logo .nebula-edition-badge--free {
-    border-color: color-mix(in srgb, var(--nebula-sidebar-text-active) 28%, transparent);
-    color: color-mix(in srgb, var(--nebula-sidebar-text-active) 72%, transparent);
+    border-color: color-mix(in srgb, var(--nebula-sidebar-ink) 28%, transparent);
+    color: var(--nebula-sidebar-ink);
 }

@@ -37,8 +37,10 @@ import { bootConfigDepends } from './components/config-depends';
 import { bootConfigValidation } from './components/config-validation';
 import { registerMediaSynchronize } from './components/media-synchronize';
 import { registerValidateVat } from './components/validate-vat';
+import { registerVatField } from './components/vat-check';
 import { registerConfigRegion } from './components/config-region';
-import { registerNebulaMenu } from './components/menu';
+import { publishBarHeights, registerNebulaMenu } from './components/menu';
+import { bootSideBarHeight } from './components/side-bar-height';
 import { registerStorePicker } from './components/store-picker';
 import { registerTaxRateLocation } from './components/tax-rate-location';
 import { registerCountryRegion } from './components/country-region';
@@ -160,6 +162,7 @@ registerConfigNav();
 registerDashboardTabs();
 registerMediaSynchronize();
 registerValidateVat();
+registerVatField();
 registerConfigRegion();
 registerNebulaMenu();
 registerStorePicker();
@@ -175,6 +178,8 @@ registerWidgetWizard();
 
 // System Config <depends> wiring (DOM-based, runs once on page load).
 function bootSystemConfig(): void {
+    // Before any boot that scrolls to an anchor.
+    bootSideBarHeight();
     bootConfigDepends();
     // After depends, so a field hidden on load is already disabled and the
     // validator will skip it.
@@ -182,6 +187,8 @@ function bootSystemConfig(): void {
     bootTestConnection();
     bootScopeHint();
     bootImagePreview();
+    // Alpine has not started yet, and the deep link scroll needs the offsets now.
+    publishBarHeights();
     // Last: the group it opens may contain fields the two boots above just wired.
     bootConfigDeepLink();
 }

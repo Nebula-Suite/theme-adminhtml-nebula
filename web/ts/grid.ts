@@ -82,6 +82,7 @@ interface GridState {
     confirmAction: ConfirmAction | null;
     pendingFilters: Record<string, string>;
     gridId: string;
+    selectedRowId: string;
     hiddenColumns: string[];
     columnsMenuOpen: boolean;
     views: SavedView[];
@@ -122,6 +123,7 @@ interface GridState {
     confirmRowAction(url: string, confirmLabel: string, actionLabel?: string): Promise<void>;
     navigate(url: string): void;
     navigateRow(event: MouseEvent, url: string): void;
+    selectRow(event: MouseEvent | KeyboardEvent, id: string): void;
     applyView(view: SavedView): void;
     saveView(name: string): Promise<void>;
     deleteView(id: number): Promise<void>;
@@ -436,6 +438,7 @@ export function createGrid(config: GridConfig): GridState {
         confirmAction: null,
         pendingFilters,
         gridId,
+        selectedRowId: '',
         hiddenColumns: initialHidden,
         columnsMenuOpen: false,
         views,
@@ -817,6 +820,40 @@ export function createGrid(config: GridConfig): GridState {
             if (!url) return;
             if (isInteractiveTarget(event)) return;
             this.navigate(url);
+        },
+
+        /**
+         * Row click mode `select`: marks the row and announces it as `nebula:grid-row-select` on the
+         * grid root, so a module can react without reading the row's markup. A cancelled event leaves
+         * the selection alone. Modifier clicks and clicks on controls inside the row do not select, and
+         * a key press only selects when the row itself has focus.
+         *
+         * @param event The click or the Enter and Space keydown on the row.
+         * @param id The row's id (`data-row-id`).
+         */
+        selectRow(this: GridState, event: MouseEvent | KeyboardEvent, id: string): void {
+            const row = event.currentTarget as HTMLElement | null;
+            if (!row || id === '') return;
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+            if (event instanceof KeyboardEvent) {
+                if (event.target !== row) return;
+                event.preventDefault();
+            } else if (isInteractiveTarget(event)) {
+                return;
+            }
+
+            const root = row.closest<HTMLElement>('.nebula-grid') ?? row;
+            const accepted = root.dispatchEvent(
+                new CustomEvent('nebula:grid-row-select', {
+                    bubbles: true,
+                    cancelable: true,
+                    detail: { gridId: this.gridId, id, row },
+                }),
+            );
+            if (accepted) {
+                this.selectedRowId = id;
+            }
         },
 
         applyView(this: GridState, view: SavedView): void {

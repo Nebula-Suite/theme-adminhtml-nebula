@@ -92,7 +92,9 @@ $nebulaIsBare = (bool) array_intersect(
                 if (stored !== null) {
                     document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
                 }
-                if (localStorage.getItem('nebula_sidebar') === 'collapsed') {
+                // Below 1024px the sidebar is a drawer that must be closed from the first paint.
+                if (localStorage.getItem('nebula_sidebar') === 'collapsed'
+                    || window.matchMedia('(max-width: 1023px)').matches) {
                     document.documentElement.classList.add('sidebar-collapsed');
                 }
             })();

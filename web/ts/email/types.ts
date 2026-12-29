@@ -76,6 +76,9 @@ export interface EmailTemplateData {
     origTemplateCode: string | null;
     /** Entity type the real-record var-builder should use (e.g. `order`, `customer`). */
     entityType?: string | null;
+    origTemplateVariables?: string | null;
+    /** The fields hold a core default text that no row stores yet. */
+    defaultLoaded?: boolean;
 }
 
 /** The preview-only knobs (do not mark the document dirty). */
@@ -92,6 +95,7 @@ export interface PreviewState {
 export interface PreviewRequest {
     mode: EmailEditorMode;
     templateId: number | null;
+    entityType?: string | null;
     type: EmailTemplateType;
     text: string;
     styles: string;
@@ -128,6 +132,16 @@ export type PreviewTransport = (
     signal: AbortSignal,
 ) => Promise<PreviewResponse>;
 
+/** One replacement in the source, with the caret going after `text`. */
+export interface SourceChange {
+    from: number;
+    to: number;
+    text: string;
+}
+
+/** Decide what an insertion at the caret changes in the source. */
+export type PlaceInsertion = (source: string, change: SourceChange) => SourceChange;
+
 /**
  * A pluggable code editor. `TextareaCodeEditor` is the zero-dependency default
  * (and the test target); `CodeMirrorEditor` swaps in syntax highlighting + line
@@ -140,7 +154,7 @@ export interface CodeEditor {
     /** Register a change handler. The most recent registration wins. */
     onChange(handler: (value: string) => void): void;
     /** Insert text at the caret (used by the insert-variable/widget/image helpers). */
-    insertAtCursor(text: string): void;
+    insertAtCursor(text: string, place?: PlaceInsertion): void;
     focus(): void;
     destroy(): void;
 }

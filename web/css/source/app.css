@@ -110,6 +110,7 @@
 @import "./layout/topbar.css" layer(components);
 @import "./layout/main.css" layer(components);
 @import "./layout/two-col.css" layer(components);
+@import "./layout/topbar-sticky.css";
 
 @layer components {
     body.nebula-menu-top {
