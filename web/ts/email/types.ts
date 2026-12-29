@@ -76,6 +76,9 @@ export interface EmailTemplateData {
     origTemplateCode: string | null;
     /** Entity type the real-record var-builder should use (e.g. `order`, `customer`). */
     entityType?: string | null;
+    origTemplateVariables?: string | null;
+    /** The fields hold a core default text that no row stores yet. */
+    defaultLoaded?: boolean;
 }
 
 /** The preview-only knobs (do not mark the document dirty). */
@@ -92,6 +95,7 @@ export interface PreviewState {
 export interface PreviewRequest {
     mode: EmailEditorMode;
     templateId: number | null;
+    entityType?: string | null;
     type: EmailTemplateType;
     text: string;
     styles: string;

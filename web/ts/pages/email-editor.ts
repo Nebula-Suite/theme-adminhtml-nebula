@@ -200,6 +200,7 @@ export function registerEmailEditor(): void {
                     context: {
                         mode: config.mode,
                         templateId: config.template.templateId,
+                        entityType: config.template.entityType,
                         type: config.template.type,
                         formKey: config.formKey,
                     },
@@ -257,6 +258,8 @@ export function registerEmailEditor(): void {
                         event.returnValue = '';
                     }
                 });
+
+                this.dirty = config.template.defaultLoaded === true;
 
                 void this.core.refresh();
             },
@@ -622,6 +625,36 @@ export function registerEmailEditor(): void {
             },
 
             // ── Save ─────────────────────────────────────────────────────────
+            /** Reloads the new template with a default text, asking before typed work is lost. */
+            async loadDefault(select: HTMLSelectElement): Promise<void> {
+                if (!select.value) {
+                    return;
+                }
+                // Not `dirty`: a typed name is carried over, so it alone loses nothing.
+                const request = this.core?.buildRequest();
+                const typed =
+                    this.subject !== this.config?.template.subject ||
+                    request?.text !== this.config?.template.text ||
+                    request?.styles !== this.config?.template.styles ||
+                    (request?.customCss ?? '') !== (this.config?.initial?.customCss ?? '');
+                if (typed) {
+                    const replace = await window.Nebula?.confirm?.({
+                        title: t('Replace your text?'),
+                        message: t('Loading a default text replaces the subject, content and styles you have typed.'),
+                        confirmText: t('Replace'),
+                        danger: true,
+                    }) ?? false;
+                    if (!replace) {
+                        select.value = '';
+                        return;
+                    }
+                }
+                const url = new URL(window.location.href);
+                url.searchParams.set('default', select.value);
+                url.searchParams.set('name', this.templateName);
+                this.navigatingAway = true;
+                window.location.href = url.toString();
+            },
             async save(): Promise<void> {
                 if (!this.config || this.saving) {
                     return;
@@ -664,6 +697,14 @@ export function registerEmailEditor(): void {
                         subject: this.subject,
                         text: req?.text ?? '',
                         styles,
+                        // The server keeps an existing row's type and origin, and defaults a new row to HTML.
+                        ...(!this.config.template.templateId
+                            ? {
+                                type: this.config.template.type,
+                                origTemplateCode: this.config.template.origTemplateCode ?? undefined,
+                                origTemplateVariables: this.config.template.origTemplateVariables ?? undefined,
+                            }
+                            : {}),
                         form_key: this.config.formKey,
                     };
                     const data = await jsonPost<SaveResponse>(this.config.saveUrl, payload);
@@ -690,6 +731,8 @@ export function registerEmailEditor(): void {
                         }
                     }
                     this.core?.markSaved();
+                    // The core stays clean when only the shell dirtied the page, so it reports nothing.
+                    this.dirty = false;
                     window.nebulaToast?.('success', t('Email template saved.'));
                 } catch (error) {
                     const message = error instanceof Error ? error.message : String(error);

@@ -39,6 +39,7 @@ export interface EmailEditorDeps {
 export interface EmailEditorContext {
     mode: EmailEditorMode;
     templateId: number | null;
+    entityType?: string | null | undefined;
     type: EmailTemplateType;
     formKey: string;
 }
@@ -251,6 +252,7 @@ export class EmailEditorCore {
         return {
             mode: this.deps.context.mode,
             templateId: this.deps.context.templateId,
+            entityType: this.deps.context.entityType ?? null,
             type: this.deps.context.type,
             text: this.deps.source.getValue(),
             styles: this.deps.styles.getValue(),
