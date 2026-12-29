@@ -15,6 +15,7 @@ import type {
     RuleEditorConfig,
     RuleInputType,
     RuleNode,
+    RuleType,
     SerializedPair,
 } from './types';
 
@@ -71,44 +72,150 @@ export function getOperatorsForType(type: RuleInputType): { value: string; label
     }));
 }
 
+/** Loaded keys the editor posts itself, or that Magento works out again on every load. */
+const HANDLED_KEYS = ['type', 'aggregator', 'value', 'conditions', 'is_value_processed'];
+
+/**
+ * Magento writes an aggregator on every group and on no other condition. An empty group has no
+ * `conditions` key.
+ *
+ * @param {RuleConditionData} data a stored condition
+ * @returns {boolean}
+ */
+function isGroup(data: RuleConditionData): boolean {
+    return 'aggregator' in data || data.conditions != null || /\\Combine$/.test(data.type ?? '');
+}
+
+/**
+ * A stored setting as the text a field shows and a form posts.
+ *
+ * @param {unknown} raw
+ * @returns {string}
+ */
+function settingText(raw: unknown): string {
+    if (raw == null || raw === false) return '';
+    return raw === true ? '1' : String(raw);
+}
+
+/**
+ * Magento stores "Quantity in cart (Parent Only)" as attribute and scope, and lists it as
+ * `parent::quote_item_qty`.
+ *
+ * @param {RuleConditionData} data a stored condition
+ * @returns {string | null} the attribute's code in the attribute list
+ */
+function listedAttribute(data: RuleConditionData): string | null {
+    if (data.attribute == null) return null;
+    return data.attribute_scope ? data.attribute_scope + '::' + data.attribute : data.attribute;
+}
+
+/**
+ * @param {RuleConditionData} data a stored condition
+ * @param {RuleAttribute[]} attrs the attributes the editor offers
+ * @param {() => string} nextIdFn
+ * @param {boolean} isRoot the root is a group whatever its data holds
+ * @returns {RuleNode}
+ */
 export function buildNode(
     data: RuleConditionData,
     attrs: RuleAttribute[],
     nextIdFn: () => string = _moduleNextId,
+    isRoot = false,
 ): RuleNode {
-    const isCombine = Array.isArray(data.conditions);
+    const isCombine = isRoot || isGroup(data);
+    const attribute = listedAttribute(data);
+    const { conditions, ...loaded } = data;
     return {
         id: nextIdFn(),
         type: isCombine ? 'combine' : 'leaf',
         className: data.type ?? '',
-        aggregator: (data.aggregator ?? 'all') as 'all' | 'any',
-        attribute: data.attribute ?? null,
-        operator: data.operator ?? '==',
-        value: data.value != null ? String(data.value) : '',
-        inputType: isCombine ? 'string' : getInputType(data.attribute, attrs),
-        children: isCombine ? (data.conditions ?? []).map((c) => buildNode(c, attrs, nextIdFn)) : [],
+        aggregator: data.aggregator || 'all',
+        attribute,
+        operator: data.operator || '==',
+        value: isCombine && data.value === undefined ? '1' : settingText(data.value),
+        inputType: isCombine ? 'string' : getInputType(attribute, attrs),
+        children: isCombine
+            ? Object.values(conditions ?? {}).map((c) => buildNode(c, attrs, nextIdFn))
+            : [],
+        loaded,
     };
 }
 
+/**
+ * Adds a loaded setting as it was stored. A null or false one is left out, which Magento reads
+ * back as the same.
+ *
+ * @param {SerializedPair[]} pairs
+ * @param {string} name
+ * @param {unknown} raw
+ * @returns {void}
+ */
+function pushLoaded(pairs: SerializedPair[], name: string, raw: unknown): void {
+    if (raw == null || raw === false) return;
+    if (typeof raw === 'object') {
+        Object.entries(raw).forEach(([key, entry]) => pushLoaded(pairs, name + '[' + key + ']', entry));
+        return;
+    }
+    pairs.push({ name, value: settingText(raw) });
+}
+
+/**
+ * Posts every setting a node was loaded with, also the ones the editor does not show. Only a
+ * setting changed in the editor posts the editor's own value.
+ *
+ * @param {RuleNode} node
+ * @param {string} path
+ * @param {string} prefix
+ * @param {SerializedPair[]} pairs receives the fields
+ * @param {'conditions' | 'actions'} modelKey
+ * @returns {void}
+ */
 export function serializeNode(
     node: RuleNode,
     path: string,
     prefix: string,
     pairs: SerializedPair[],
+    modelKey: 'conditions' | 'actions' = 'conditions',
 ): void {
-    const p = prefix + '[conditions][' + path + ']';
+    const p = prefix + '[' + modelKey + '][' + path + ']';
+    const loaded: RuleConditionData = node.loaded ?? {};
+    const handled = [...HANDLED_KEYS];
     pairs.push({ name: p + '[type]', value: node.className });
+
     if (node.type === 'combine') {
         pairs.push({ name: p + '[aggregator]', value: node.aggregator });
-        pairs.push({ name: p + '[value]', value: '1' });
-        node.children.forEach((child, i) => {
-            serializeNode(child, path + '--' + String(i + 1), prefix, pairs);
-        });
-    } else {
-        pairs.push({ name: p + '[attribute]', value: node.attribute ?? '' });
-        pairs.push({ name: p + '[operator]', value: node.operator });
         pairs.push({ name: p + '[value]', value: node.value });
+        // A subselection reads both without checking that they were posted.
+        for (const key of ['attribute', 'operator'] as const) {
+            if (key in loaded) pairs.push({ name: p + '[' + key + ']', value: settingText(loaded[key]) });
+        }
+        handled.push('attribute', 'operator');
+    } else {
+        const [attribute, scope] = (node.attribute ?? '').split('::').reverse();
+        const shown = { attribute: attribute ?? '', operator: node.operator, value: node.value };
+        const unchanged = {
+            attribute: node.attribute === listedAttribute(loaded),
+            operator: node.operator === (loaded.operator || '=='),
+            value: node.value === settingText(loaded.value),
+        };
+        for (const key of ['attribute', 'operator', 'value'] as const) {
+            if (node.loaded && unchanged[key]) {
+                pushLoaded(pairs, p + '[' + key + ']', loaded[key]);
+            } else {
+                pairs.push({ name: p + '[' + key + ']', value: shown[key] });
+            }
+        }
+        if (scope) pairs.push({ name: p + '[attribute_scope]', value: scope });
+        handled.push('attribute', 'operator', 'attribute_scope');
     }
+
+    for (const [key, raw] of Object.entries(loaded)) {
+        if (!handled.includes(key)) pushLoaded(pairs, p + '[' + key + ']', raw);
+    }
+
+    node.children.forEach((child, i) => {
+        serializeNode(child, path + '--' + String(i + 1), prefix, pairs, modelKey);
+    });
 }
 
 export function findNodeByPath(root: RuleNode, pathStr: string): RuleNode | null {
@@ -140,7 +247,7 @@ interface RuleEditorState {
     rootNode: RuleNode | null;
     availableAttributes: RuleAttribute[];
     conditionTypes: RuleConditionTypeOption[];
-    ruleType: 'catalog' | 'sales';
+    ruleType: RuleType;
     fieldPrefix: string;
     init(): void;
     serialize(): SerializedPair[];
@@ -192,10 +299,31 @@ interface SelectionRow {
     [key: string]: unknown;
 }
 
-function defaultCombineClass(ruleType: 'catalog' | 'sales'): string {
+/**
+ * @param {RuleNode} node a group
+ * @returns {boolean} whether the group matches when its conditions fail
+ */
+function isFalseGroup(node: RuleNode): boolean {
+    return !node.attribute && (node.value === '0' || node.value === '');
+}
+
+function defaultCombineClass(ruleType: RuleType): string {
     return ruleType === 'sales'
         ? 'Magento\\SalesRule\\Model\\Rule\\Condition\\Combine'
         : 'Magento\\CatalogRule\\Model\\Rule\\Condition\\Combine';
+}
+
+/**
+ * Stores a value the field on screen already shows. It writes past Alpine's proxy, because a
+ * reactive write redraws the tree and replaces the input under the caret.
+ *
+ * @param {RuleNode} node the condition the field belongs to
+ * @param {string} value the field's current value
+ * @returns {void}
+ */
+function storeShownValue(node: RuleNode, value: string): void {
+    const raw = window.Alpine?.raw?.(node) ?? node;
+    raw.value = value;
 }
 
 export function createRuleEditor(config: RuleEditorConfig = {}): RuleEditorState {
@@ -208,6 +336,8 @@ export function createRuleEditor(config: RuleEditorConfig = {}): RuleEditorState
     const conditionTypes = config.conditionTypes ?? [];
     const ruleType = config.ruleType ?? 'catalog';
     const fieldPrefix = config.fieldPrefix ?? 'rule';
+    const modelKey = config.modelKey ?? 'conditions';
+    const combineClass = config.combineClass ?? defaultCombineClass(ruleType);
     const productSearchUrl = config.productSearchUrl ?? '';
     const productResolveUrl = config.productResolveUrl ?? '';
     const formKey = config.formKey ?? '';
@@ -238,12 +368,12 @@ export function createRuleEditor(config: RuleEditorConfig = {}): RuleEditorState
 
         init(this: RuleEditorState): void {
             if (config.conditions && config.conditions.type) {
-                this.rootNode = buildNode(config.conditions, this.availableAttributes, nextId);
+                this.rootNode = buildNode(config.conditions, this.availableAttributes, nextId, true);
             } else {
                 this.rootNode = {
                     id: nextId(),
                     type: 'combine',
-                    className: defaultCombineClass(this.ruleType),
+                    className: combineClass,
                     aggregator: 'all',
                     attribute: null,
                     operator: '==',
@@ -255,7 +385,7 @@ export function createRuleEditor(config: RuleEditorConfig = {}): RuleEditorState
 
             const models = window.Alpine?.store('nebulaModels') as NebulaModelStore | undefined;
             if (config.registerModel !== false && models) {
-                models.register('section:conditions', {
+                models.register('section:' + modelKey, {
                     serialize: () => this.serialize(),
                 });
             }
@@ -273,7 +403,7 @@ export function createRuleEditor(config: RuleEditorConfig = {}): RuleEditorState
 
         serialize(this: RuleEditorState): SerializedPair[] {
             const pairs: SerializedPair[] = [];
-            if (this.rootNode) serializeNode(this.rootNode, '1', this.fieldPrefix, pairs);
+            if (this.rootNode) serializeNode(this.rootNode, '1', this.fieldPrefix, pairs, modelKey);
             return pairs;
         },
 
@@ -309,7 +439,7 @@ export function createRuleEditor(config: RuleEditorConfig = {}): RuleEditorState
                 parent.children.push({
                     id: nextId(),
                     type: 'combine',
-                    className: defaultCombineClass(this.ruleType),
+                    className: combineClass,
                     aggregator: 'all',
                     attribute: null,
                     operator: '==',
@@ -375,6 +505,7 @@ export function createRuleEditor(config: RuleEditorConfig = {}): RuleEditorState
                 this._rerender();
             } else if (role === 'attribute') {
                 node.attribute = el.value;
+                delete node.loaded;
                 node.inputType = getInputType(el.value, this.availableAttributes);
                 const attrDef = this.availableAttributes.find((a) => a.value === el.value);
                 if (attrDef && attrDef.conditionClass) {
@@ -397,11 +528,9 @@ export function createRuleEditor(config: RuleEditorConfig = {}): RuleEditorState
                 this._rerender();
             } else if (role === 'value') {
                 if (el instanceof HTMLSelectElement && el.multiple) {
-                    node.value = Array.from(el.selectedOptions)
-                        .map((o) => o.value)
-                        .join(',');
+                    storeShownValue(node, Array.from(el.selectedOptions).map((o) => o.value).join(','));
                 } else {
-                    node.value = el.value;
+                    storeShownValue(node, el.value);
                 }
             }
         },
@@ -414,7 +543,7 @@ export function createRuleEditor(config: RuleEditorConfig = {}): RuleEditorState
                 const path = el.dataset['path'];
                 if (!path) return;
                 const node = findNodeByPath(this.rootNode, path === 'root' ? 'root' : path);
-                if (node) node.value = el.value;
+                if (node) storeShownValue(node, el.value);
             }
         },
 
@@ -444,7 +573,7 @@ export function createRuleEditor(config: RuleEditorConfig = {}): RuleEditorState
                 '>' + t('ANY') + '</option>' +
                 '</select>';
             h += '<span class="nebula-rule-text">' + t('of these conditions are') + '</span>';
-            h += '<span class="nebula-rule-text--strong">' + t('TRUE') + '</span>';
+            h += '<span class="nebula-rule-text--strong">' + (isFalseGroup(node) ? t('FALSE') : t('TRUE')) + '</span>';
             h += '<span class="nebula-rule-text--punct">:</span>';
 
             if (depth > 0) {
