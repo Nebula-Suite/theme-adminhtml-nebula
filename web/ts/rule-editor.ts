@@ -200,6 +200,19 @@ function defaultCombineClass(ruleType: RuleType): string {
         : 'Magento\\CatalogRule\\Model\\Rule\\Condition\\Combine';
 }
 
+/**
+ * Stores a value the field on screen already shows. It writes past Alpine's proxy, because a
+ * reactive write redraws the tree and replaces the input under the caret.
+ *
+ * @param {RuleNode} node the condition the field belongs to
+ * @param {string} value the field's current value
+ * @returns {void}
+ */
+function storeShownValue(node: RuleNode, value: string): void {
+    const raw = window.Alpine?.raw?.(node) ?? node;
+    raw.value = value;
+}
+
 export function createRuleEditor(config: RuleEditorConfig = {}): RuleEditorState {
     let idCounter = 0;
     function nextId(): string {
@@ -401,11 +414,9 @@ export function createRuleEditor(config: RuleEditorConfig = {}): RuleEditorState
                 this._rerender();
             } else if (role === 'value') {
                 if (el instanceof HTMLSelectElement && el.multiple) {
-                    node.value = Array.from(el.selectedOptions)
-                        .map((o) => o.value)
-                        .join(',');
+                    storeShownValue(node, Array.from(el.selectedOptions).map((o) => o.value).join(','));
                 } else {
-                    node.value = el.value;
+                    storeShownValue(node, el.value);
                 }
             }
         },
@@ -418,7 +429,7 @@ export function createRuleEditor(config: RuleEditorConfig = {}): RuleEditorState
                 const path = el.dataset['path'];
                 if (!path) return;
                 const node = findNodeByPath(this.rootNode, path === 'root' ? 'root' : path);
-                if (node) node.value = el.value;
+                if (node) storeShownValue(node, el.value);
             }
         },
 

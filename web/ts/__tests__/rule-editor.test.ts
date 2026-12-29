@@ -337,6 +337,45 @@ describe('createRuleEditor — value changes do not trigger _rerender', () => {
     });
 });
 
+describe('typing in a value field, on Alpine\'s own reactivity', () => {
+    afterEach(() => {
+        delete (window as unknown as { Alpine?: unknown }).Alpine;
+    });
+
+    it.each(['_handleInput', '_handleChange'] as const)('%s keeps the value without a redraw', async (handler) => {
+        (window as unknown as { Alpine: unknown }).Alpine = { store: () => undefined, raw: Alpine.raw };
+        const editor = Alpine.reactive(createRuleEditor({
+            availableAttributes: [{ value: 'weight', label: 'Weight', inputType: 'string' }],
+        }));
+        editor.rootNode = buildNode(
+            { type: 'Combine', aggregator: 'all', conditions: [{ type: 'X', attribute: 'weight', operator: '==', value: '' }] },
+            [{ value: 'weight', label: 'Weight', inputType: 'string' }],
+            () => 'n1',
+        );
+
+        const draws: string[] = [];
+        Alpine.effect(() => {
+            draws.push(editor.renderTree());
+        });
+        const input = document.createElement('input');
+        input.dataset['role'] = 'value';
+        input.dataset['path'] = 'children[0]';
+        for (const value of ['1', '10', '100']) {
+            input.value = value;
+            editor[handler]({ target: input } as unknown as Event);
+            await Alpine.nextTick();
+        }
+
+        expect(draws).toHaveLength(1);
+        expect(editor.serialize().map((pair) => pair.value)).toContain('100');
+
+        editor._rerender();
+        await Alpine.nextTick();
+        expect(draws).toHaveLength(2);
+        expect(draws[1]).toContain('value="100"');
+    });
+});
+
 describe('two editors on one form, as on a cart price rule', () => {
     afterEach(() => {
         delete (window as unknown as { Alpine?: unknown }).Alpine;
