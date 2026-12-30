@@ -7,8 +7,12 @@
                 <argument name="lifetime_sales" xsi:type="object">Nebula\Theme\ViewModel\Dashboard\LifetimeSales</argument>
             </arguments>
         </referenceBlock>
-        <!-- The scope bar holds the one store selection of the page, and the key figures replace the totals. -->
+        <!-- The scope bar holds the one store selection of the page, and the key figures and the sales chart
+             replace the totals and the diagrams. -->
         <move element="store_switcher" destination="nebula.dashboard.scope" as="store_switcher"/>
         <referenceBlock name="dashboard.totals" remove="true"/>
+        <referenceBlock name="dashboard.diagrams" remove="true"/>
+        <referenceBlock name="dashboard.diagrams.period" remove="true"/>
+        <referenceBlock name="dashboard.chart.disabled" remove="true"/>
     </body>
 </page>
