@@ -15,6 +15,7 @@
 @import "./components/palette.css" layer(components);
 @import "./components/dashboard-widgets.css" layer(components);
 @import "./components/brief.css" layer(components);
+@import "./components/kpi.css" layer(components);
 @import "./overrides/routes.css" layer(components);
 
 /* Scan theme templates AND module code for Tailwind classes. `source(none)` above

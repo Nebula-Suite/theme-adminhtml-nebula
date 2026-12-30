@@ -6,8 +6,18 @@
  *
  * @var \Magento\Config\Block\System\Config\Edit $block
  */
+
+// The redirect after a save keeps only path parameters, so a scope opened as a query goes in the path.
+$pathParams = [];
+foreach (['section', 'website', 'store'] as $name) {
+    $value = $block->getRequest()->getParam($name);
+    if (is_string($value) && $value !== '') {
+        $pathParams[$name] = $value;
+    }
+}
+$saveUrl = $block->getUrl('*/system_config/save', ['_current' => true] + $pathParams);
 ?>
-<form action="<?= $block->escapeUrl($block->getSaveUrl()) ?>"
+<form action="<?= $block->escapeUrl($saveUrl) ?>"
       method="post"
       id="config-edit-form"
       enctype="multipart/form-data"

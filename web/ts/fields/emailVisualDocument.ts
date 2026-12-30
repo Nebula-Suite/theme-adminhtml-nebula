@@ -6,6 +6,7 @@
  * when the untouched editor rebuilds its source byte for byte.
  */
 import { escapeText, parseEmailBody, serializeEmailBody } from './emailTokenModel';
+import { restoreLists } from './quillLists';
 
 const EMPTY_DOCUMENT = '<p><br></p>';
 const QUILL_LINK_ATTRIBUTES = 'rel="noopener noreferrer" target="_blank"';
@@ -48,31 +49,6 @@ function removeCaretMarks(root: HTMLElement): void {
         }
     });
 }
-
-/** Quill stores every list as `<ol>` with the kind on each item. Mail clients need the real tag. */
-function restoreLists(root: HTMLElement): void {
-    root.querySelectorAll('ol').forEach((list) => {
-        const items = Array.from(list.children);
-        const isKnown = (item: Element): boolean =>
-            ['ordered', 'bullet'].includes(item.getAttribute('data-list') ?? '');
-        if (items.length === 0 || !items.every(isKnown)) {
-            return;
-        }
-
-        let run: HTMLElement | null = null;
-        items.forEach((item) => {
-            const tag = item.getAttribute('data-list') === 'bullet' ? 'ul' : 'ol';
-            if (run?.localName !== tag) {
-                run = document.createElement(tag);
-                list.before(run);
-            }
-            item.removeAttribute('data-list');
-            run.append(item);
-        });
-        list.remove();
-    });
-}
-
 
 /**
  * Write a text node so that Quill reads the same text back. It drops spaces at the edges of a

@@ -19,8 +19,9 @@ $storeId = (int) $block->getStoreId();
 $storeVarName = $block->getStoreVarName();
 $groupVarName = $block->getStoreGroupVarName();
 $websiteVarName = $block->getWebsiteVarName();
+$scopeParams = json_encode([$storeVarName, $groupVarName, $websiteVarName], JSON_THROW_ON_ERROR);
 ?>
-<div x-data="nebulaScopeSwitcher()" class="nebula-scope-switcher">
+<div x-data="nebulaScopeSwitcher(<?= $block->escapeHtmlAttr($scopeParams) ?>)" class="nebula-scope-switcher">
     <button @click="open = !open" :aria-expanded="open"
             @click.outside="open = false"
             type="button"
@@ -114,12 +115,29 @@ $websiteVarName = $block->getWebsiteVarName();
 
 <?php
 $scopeSwitcherScript = <<<'SCRIPT'
-    function nebulaScopeSwitcher() {
+    /**
+     * @param {string[]} scopeParams The store, group and website parameter names.
+     * @returns {object}
+     */
+    function nebulaScopeSwitcher(scopeParams) {
         return {
             open: false,
+            /**
+             * Magento reads one of the scope parameters and ignores the others, so the earlier
+             * choice has to leave the URL. The new one goes in the path, because the redirect after
+             * a configuration save drops query parameters.
+             *
+             * @param {string} param
+             * @param {string} value Empty for every store view.
+             * @param {string} baseUrl
+             * @returns {void}
+             */
             switchScope(param, value, baseUrl) {
                 const url = new URL(baseUrl);
-                url.searchParams.set(param, value);
+                scopeParams.forEach((name) => url.searchParams.delete(name));
+                if (value) {
+                    url.pathname = `${url.pathname.replace(/\/$/, '')}/${param}/${value}/`;
+                }
                 window.location.href = url.toString();
             }
         }

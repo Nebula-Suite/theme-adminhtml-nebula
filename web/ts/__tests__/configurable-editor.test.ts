@@ -225,6 +225,15 @@ describe('reconfiguring', () => {
         expect(rows).toHaveLength(1);
         expect(rows[0]).toMatchObject({ id: 101, newProduct: 0, was_changed: true, price: '49.00', status: 2 });
     });
+
+    it('posts no price for a role that may not edit it, and asks for none', () => {
+        const editor = createConfigurableEditor(config({ canEditPrice: false, parentPrice: '' }));
+        editor.rows.find((r) => r.id === 101)!.status = 2;
+        editor.toggleValue(SIZE, '168');
+
+        expect(editor.validate()).toBe(true);
+        expect(matrix(editor.serialize()).filter((r) => 'price' in r)).toEqual([]);
+    });
 });
 
 describe('a new configurable', () => {

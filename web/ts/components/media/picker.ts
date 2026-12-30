@@ -300,6 +300,8 @@ export function registerMediaPicker(): void {
 
             dragging: false,
             deleteDialogOpen: false,
+            /** Gets focus back when the delete dialog closes. */
+            deleteOpener: null as HTMLElement | null,
             deleteCandidate: null as MediaFile | null,
             deleteCandidateCount: 0,
 
@@ -1190,7 +1192,7 @@ export function registerMediaPicker(): void {
             openDeleteDialog(file: MediaFile): void {
                 this.deleteCandidate = file;
                 this.deleteCandidateCount = 1;
-                this.deleteDialogOpen = true;
+                this.showDeleteDialog();
             },
 
             openBulkDeleteDialog(): void {
@@ -1200,10 +1202,28 @@ export function registerMediaPicker(): void {
 
                 this.deleteCandidate = null;
                 this.deleteCandidateCount = this.bulkSelectedCount;
+                this.showDeleteDialog();
+            },
+
+            /**
+             * Opens the delete dialog with focus on Cancel, remembering what opened it.
+             */
+            showDeleteDialog(): void {
+                const component = this as unknown as { $refs?: { deleteCancel?: HTMLElement }; $nextTick?(callback: () => void): void };
+
+                this.deleteOpener = document.activeElement as HTMLElement | null;
                 this.deleteDialogOpen = true;
+                component.$nextTick?.(() => component.$refs?.deleteCancel?.focus());
             },
 
             closeDeleteDialog(): void {
+                const component = this as unknown as { $nextTick?(callback: () => void): void };
+                const opener = this.deleteOpener;
+
+                this.deleteOpener = null;
+                if (opener) {
+                    component.$nextTick?.(() => opener.isConnected && opener.focus());
+                }
                 this.deleteDialogOpen = false;
                 this.deleteCandidate = null;
                 this.deleteCandidateCount = 0;

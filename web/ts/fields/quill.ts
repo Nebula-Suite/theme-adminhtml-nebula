@@ -4,6 +4,7 @@ import type Embed from 'quill/blots/embed';
 import { createBaseField } from './base';
 import { t } from '../i18n';
 import { collapseForCompare } from './quill-compare';
+import { repairStoredLists, restoreLists } from './quillLists';
 import { directivesFromEditorHtml, directivesToEditorHtml, setMediaBaseUrl } from './quill-media';
 import type {
     NebulaDirectiveMeta,
@@ -616,6 +617,7 @@ export function serializeEditorHtml(root: HTMLElement): string {
     // has no business in stored markup either.
     clone.querySelectorAll('.ql-ui').forEach((element) => element.remove());
     clone.querySelectorAll('[contenteditable]').forEach((element) => element.removeAttribute('contenteditable'));
+    restoreLists(clone);
 
     return directivesFromEditorHtml(normalizeHtml(clone.innerHTML));
 }
@@ -891,7 +893,12 @@ export function registerQuillField(): void {
 
                         registerDirectiveBlot();
 
-                        const initialValue = asString(this.value || fallbackInput.value);
+                        const storedValue = asString(this.value || fallbackInput.value);
+                        const initialValue = repairStoredLists(storedValue);
+                        if (initialValue !== storedValue) {
+                            this.value = initialValue;
+                            fallbackInput.value = initialValue;
+                        }
                         const toolbar = buildToolbar(this.translate);
                         this.toolbarElement = toolbar;
                         host.before(toolbar);

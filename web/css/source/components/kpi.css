@@ -1,0 +1,109 @@
+/* The dashboard's scope bar and key figure tiles (Nebula_Theme::dashboard/scope.phtml and kpi.phtml). */
+
+.nebula-dashboard-widgets {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nebula-spacing-lg);
+}
+
+.nebula-dashboard-scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nebula-spacing-sm);
+}
+
+.nebula-dashboard-scope-period select {
+  width: auto;
+  height: auto;
+  padding-block: 0.375rem;
+  padding-inline-start: var(--nebula-spacing-md);
+  border: 1px solid var(--nebula-input-border);
+  border-radius: var(--nebula-radius-lg);
+  background-color: var(--nebula-bg-primary);
+  font-size: var(--nebula-font-size-sm);
+  font-weight: 500;
+  color: var(--nebula-text-primary);
+}
+
+.nebula-kpi {
+  overflow: hidden;
+  border: 1px solid var(--nebula-border-default);
+  border-radius: var(--nebula-radius-xl);
+  background: var(--nebula-bg-primary);
+}
+
+.nebula-kpi-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  margin: 0;
+  padding: var(--nebula-spacing-sm);
+}
+
+.nebula-kpi-tile {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--nebula-spacing-md);
+}
+
+.nebula-kpi-label {
+  font-size: var(--nebula-font-size-xs);
+  font-weight: 500;
+  color: var(--nebula-text-secondary);
+}
+
+.nebula-kpi-value {
+  margin: 0.125rem 0 0;
+  font-size: var(--nebula-font-size-xl);
+  font-weight: 700;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  color: var(--nebula-text-primary);
+}
+
+.nebula-kpi-change {
+  margin: 0;
+  font-size: var(--nebula-font-size-xs);
+  font-weight: 500;
+  color: var(--nebula-text-secondary);
+}
+
+.nebula-kpi-change.is-up {
+  color: var(--nebula-ink-success);
+}
+
+.nebula-kpi-change.is-down {
+  color: var(--nebula-ink-error);
+}
+
+/* Lines up the trends of a row when a label or value wraps. */
+.nebula-kpi-trend {
+  margin: auto 0 0;
+  padding-top: var(--nebula-spacing-sm);
+}
+
+.nebula-kpi-trend svg {
+  display: block;
+  width: 100%;
+  height: 1.75rem;
+  overflow: visible;
+}
+
+.nebula-kpi-trend path {
+  fill: none;
+  stroke: var(--nebula-link);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.nebula-kpi-note {
+  margin: 0;
+  padding: var(--nebula-spacing-sm) calc(var(--nebula-spacing-sm) + var(--nebula-spacing-md));
+  border-top: 1px solid var(--nebula-border-default);
+  font-size: var(--nebula-font-size-xs);
+  color: var(--nebula-text-secondary);
+}

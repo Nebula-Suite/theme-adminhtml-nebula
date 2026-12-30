@@ -5,7 +5,7 @@
  * Skin- and dark-mode-compatible. All colors resolve through skin CSS
  * variables via semantic classes defined in dashboard-widgets.css.
  *
- * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Backend\Block\Template $block
  * @var \Nebula\Theme\ViewModel\HeaderDate $headerDate
  */
 
@@ -25,19 +25,13 @@ if ($hour < 12) {
 }
 ?>
 <?php
-/*
- * Pull the Sales child block's totals (Lifetime Sales + Average Order)
- * up so we can render Lifetime Sales as a prominent feature card in the
- * welcome row and keep Average Order with the smaller stats cluster.
- * The Totals child block (Revenue / Tax / Shipping / Quantity) renders
- * unchanged via getChildHtml('totals').
- */
-$salesBlock    = $block->getChildBlock('sales');
-$salesTotals   = $salesBlock instanceof \Magento\Backend\Block\Dashboard\Bar
-    ? $salesBlock->getTotals()
-    : [];
-$lifetimeSales = $salesTotals[0] ?? null;
-$averageOrder  = $salesTotals[1] ?? null;
+$canSeeSales = $block->getAuthorization()->isAllowed(\Nebula\Theme\ViewModel\Dashboard\KpiTiles::ACL_SALES);
+
+// A layout cached before an upgrade does not pass this argument.
+$lifetimeSalesCard = $block->getData('lifetime_sales');
+$lifetimeSales = $lifetimeSalesCard instanceof \Nebula\Theme\ViewModel\Dashboard\LifetimeSales
+    ? $lifetimeSalesCard->getTotal($block->getChildBlock('sales'))
+    : null;
 ?>
 <div class="nebula-dashboard-page">
     <!-- Welcome row: greeting (left ~40%) + Lifetime Sales feature card (right ~60%) -->
@@ -60,10 +54,17 @@ $averageOrder  = $salesTotals[1] ?? null;
     $briefHtml = $block->getChildHtml('morning_brief');
 $briefScoped = $block->getRequest()->getParam(\Nebula\Core\ViewModel\Brief::PARAM_PERIOD) !== null
     || $block->getRequest()->getParam(\Nebula\Core\ViewModel\Brief::PARAM_STORE) !== null;
+// The Today form never sends these, so their presence means the Dashboard tab was used last.
+$dashboardScoped = false;
+foreach ([\Nebula\Theme\Model\Dashboard\Service\RequestScope::PARAM_PERIOD, 'store', 'website', 'group'] as $param) {
+    $dashboardScoped = $dashboardScoped || $block->getRequest()->getParam($param) !== null;
+}
+$storedTab = "localStorage.getItem('nebula.dashboard.tab') === 'dashboard' ? 'dashboard' : 'today'";
+$firstTab = $dashboardScoped ? "'dashboard'" : ($briefScoped ? "'today'" : $storedTab);
 ?>
     <?php if ($briefHtml !== ''): ?>
     <div x-data="{
-            tab: <?= $briefScoped ? "'today'" : "localStorage.getItem('nebula.dashboard.tab') === 'dashboard' ? 'dashboard' : 'today'" ?>,
+            tab: <?= /* @noEscape */ $firstTab ?>,
             show(name) { this.tab = name; localStorage.setItem('nebula.dashboard.tab', name); }
          }">
         <div class="nebula-tabs mb-6" role="tablist" aria-label="<?= $block->escapeHtmlAttr(__('Dashboard views')) ?>">
@@ -80,29 +81,11 @@ $briefScoped = $block->getRequest()->getParam(\Nebula\Core\ViewModel\Brief::PARA
         <div id="nebula-panel-dashboard" class="nebula-dashboard-sections" role="tabpanel" aria-labelledby="nebula-tab-dashboard" x-show="tab === 'dashboard'" x-cloak>
     <?php endif; ?>
 
-    <!-- Stats row: Average Order + 4 Totals (5 cards) — Lifetime Sales moved to welcome -->
-    <div class="nebula-dashboard-stats-row">
-        <?php if ($averageOrder): ?>
-            <div class="nebula-dashboard-summary-card">
-                <div class="nebula-dashboard-summary-card__icon nebula-dashboard-summary-card__icon--orders">
-                    <svg class="nebula-dashboard-summary-card__icon-svg" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z"/>
-                    </svg>
-                </div>
-                <div class="nebula-dashboard-summary-card__content">
-                    <p class="nebula-dashboard-summary-card__label"><?= $block->escapeHtml($averageOrder['label']) ?></p>
-                    <p class="nebula-dashboard-summary-card__value">
-                        <?= /* @noEscape */ $averageOrder['value'] ?><span class="nebula-dashboard-summary-card__decimals"><?= /* @noEscape */ $averageOrder['decimals'] ?></span>
-                    </p>
-                </div>
-            </div>
-        <?php endif; ?>
-        <?= $block->getChildHtml('totals') ?>
-    </div>
+    <?= $block->getChildHtml('widgets') ?>
 
     <!-- Chart — full width -->
-    <?php $chartDisabled = $block->getChildHtml('chartDisabled'); ?>
-    <?php $diagrams = $block->getChildHtml('diagrams'); ?>
+    <?php $chartDisabled = $canSeeSales ? $block->getChildHtml('chartDisabled') : ''; ?>
+    <?php $diagrams = $canSeeSales ? $block->getChildHtml('diagrams') : ''; ?>
     <?php if ($chartDisabled || $diagrams): ?>
         <div class="nebula-dashboard-panel">
             <div class="nebula-dashboard-panel__header">
@@ -128,6 +111,7 @@ $briefScoped = $block->getRequest()->getParam(\Nebula\Core\ViewModel\Brief::PARA
     <!-- Main content: 2/3 + 1/3 split -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
 
+        <?php if ($canSeeSales): ?>
         <!-- Left column: 2/3 -->
         <div class="lg:col-span-2 space-y-4">
             <!-- Last Orders -->
@@ -251,8 +235,10 @@ $tabsConfig = json_encode(
             </div>
         </div>
 
-        <!-- Right column: 1/3 -->
-        <div class="space-y-6">
+        <?php endif; ?>
+
+        <!-- Right column: 1/3, or the full width when there are no sales panels -->
+        <div class="space-y-6<?= $canSeeSales ? '' : ' lg:col-span-3' ?>">
             <?php
             $dashboardVm = $block->getData('view_model');
 $actionCards = ($dashboardVm instanceof \Nebula\Core\ViewModel\Dashboard)

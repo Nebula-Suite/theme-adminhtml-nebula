@@ -87,6 +87,7 @@ export interface ConfigurableEditorConfig {
     parentName?: string;
     parentPrice?: string;
     parentWeight?: string;
+    canEditPrice?: boolean;
     productEditUrl?: string;
     isStoreView?: boolean;
     createOptionsUrl?: string;
@@ -665,11 +666,12 @@ export function createConfigurableEditor(config: ConfigurableEditorConfig) {
                 const base: Record<string, unknown> = {
                     sku: row.sku,
                     name: row.name,
-                    price: row.price,
                     qty: row.qty,
                     weight: row.weight,
                     status: row.status,
                 };
+                // Left out, core keeps a variation's stored price.
+                if (config.canEditPrice !== false) base['price'] = row.price;
                 if (row.image) {
                     base['image'] = row.image.file;
                     base['media_gallery'] = {
@@ -722,7 +724,7 @@ export function createConfigurableEditor(config: ConfigurableEditorConfig) {
                     }
                     if (row.name.trim() === '') errors['name'] = t('Enter a name.');
                     const price = Number(row.price);
-                    if (row.price === '' || !Number.isFinite(price) || price < 0) errors['price'] = t('Price must be zero or more.');
+                    if (config.canEditPrice !== false && (row.price === '' || !Number.isFinite(price) || price < 0)) errors['price'] = t('Price must be zero or more.');
                     const qty = Number(row.qty === '' ? '0' : row.qty);
                     if (!Number.isFinite(qty)) errors['qty'] = t('Quantity must be a number.');
                     const weight = Number(row.weight === '' ? '0' : row.weight);
