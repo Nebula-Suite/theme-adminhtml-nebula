@@ -19,6 +19,8 @@ export interface GalleryImage {
     removed: boolean;
     media_type: string;
     new: boolean;
+    /** The path core already gave a picture that is back from a refused save. */
+    new_file?: string | null;
     /** Video fields passed through unedited on a video row. */
     video?: Record<string, string | number | null>;
     /**

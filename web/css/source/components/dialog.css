@@ -350,7 +350,8 @@
 }
 
 /* White, because an email is authored against white and the admin is not. */
-.nebula-preview__frame {
+.nebula-preview__frame,
+.nebula-preview-frame {
     flex: 1 1 auto;
     width: 100%;
     min-height: 400px;

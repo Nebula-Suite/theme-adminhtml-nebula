@@ -676,6 +676,7 @@ export function registerMediaPicker(): void {
                 this.selectedWidth = String(file.width || '');
                 this.selectedHeight = String(file.height || '');
                 this.selectedAlignment = 'left';
+                this.focusCoveringDetail();
             },
 
             /**
@@ -709,6 +710,10 @@ export function registerMediaPicker(): void {
             },
 
             clearInspected(): void {
+                if (this.inspected && this.detailCoversLibrary()) {
+                    this.focusFile(this.inspected.id);
+                }
+
                 this.inspected = null;
                 this.inspectedIsVirtual = false;
                 this.renameValue = '';
@@ -1277,24 +1282,78 @@ export function registerMediaPicker(): void {
                     await this.load(this.currentPath.id, this.page);
                     // Last, because load() clears the message.
                     this.errorMessage = message;
-                    this.focusFile(current);
+                    this.focusFile(current, true);
                 } finally {
                     this.busy = false;
                 }
             },
 
             /**
-             * Moves focus to a file's tile, or to the message when the tile is gone.
+             * Whether the manager is so narrow that the details stand in place of the file list.
              *
-             * @param fileId
+             * @returns
              */
-            focusFile(fileId: string): void {
+            detailCoversLibrary(): boolean {
+                const { $root } = this as unknown as { $root?: HTMLElement };
+                const sidebar = $root?.querySelector('.nebula-media-sidebar');
+
+                return !!sidebar && getComputedStyle(sidebar).display === 'none';
+            },
+
+            /** Moves focus into the details when they hide the tile that opened them. */
+            focusCoveringDetail(): void {
                 const component = this as unknown as { $root: HTMLElement; $nextTick?(callback: () => void): void };
 
-                component.$nextTick?.(() => {
-                    const tile = component.$root.querySelector<HTMLElement>(`[data-file-id="${fileId}"]`);
+                const root = component.$root;
 
-                    (tile ?? component.$root.querySelector<HTMLElement>('[role="alert"]'))?.focus();
+                component.$nextTick?.(() => {
+                    if (this.detailCoversLibrary()) {
+                        root.querySelector<HTMLElement>('.nebula-media-detail button')?.focus();
+                    }
+                });
+            },
+
+            /**
+             * Moves focus to a file's tile, or to the message when the tile is gone or hidden.
+             *
+             * @param fileId
+             * @param keepReasonInView  Move on to the message when the focused tile leaves it unseen.
+             */
+            focusFile(fileId: string, keepReasonInView = false): void {
+                const component = this as unknown as { $root: HTMLElement; $nextTick?(callback: () => void): void };
+                // Read now: the element that asked may be gone by the next tick.
+                const root = component.$root;
+
+                component.$nextTick?.(() => {
+                    const tile = root.querySelector<HTMLElement>(`[data-file-id="${fileId}"]`);
+
+                    const alert = root.querySelector<HTMLElement>('[role="alert"]');
+                    const showReason = (): void => {
+                        alert?.focus({ preventScroll: true });
+                        // x-show reveals the message a frame later, and until then there is no height to scroll to.
+                        requestAnimationFrame(() => alert?.scrollIntoView({ block: 'center' }));
+                    };
+
+                    // A tile behind the narrow layout's details is still in the page but takes no focus.
+                    if (!tile?.getClientRects().length) {
+                        showReason();
+
+                        return;
+                    }
+
+                    tile.focus();
+
+                    if (keepReasonInView && alert) {
+                        requestAnimationFrame(() => {
+                            const box = alert.getBoundingClientRect();
+                            // Near the top edge: a sticky header can cover the first line and leave the centre clear.
+                            const hit = document.elementFromPoint?.(box.x + box.width / 2, box.y + Math.min(4, box.height / 2));
+
+                            if (hit !== undefined && (box.top < 0 || !alert.contains(hit))) {
+                                showReason();
+                            }
+                        });
+                    }
                 });
             },
 

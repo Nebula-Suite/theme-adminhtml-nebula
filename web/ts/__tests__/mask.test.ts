@@ -5,7 +5,12 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import Alpine from 'alpinejs';
+import { createBaseField } from '../fields/base';
 import { fillMask, followMask, maskPlaceholders, siblingName } from '../fields/mask';
+import { createModelStore } from '../models';
+import type { NebulaFieldConfig } from '../types';
+
+const tick = (): Promise<void> => new Promise((resolve) => { setTimeout(resolve, 0); });
 
 describe('mask', () => {
     it('reads its placeholders', () => {
@@ -28,8 +33,6 @@ describe('following a mask, on Alpine\'s own reactivity', () => {
     afterEach(() => {
         delete (window as unknown as { Alpine?: unknown }).Alpine;
     });
-
-    const tick = (): Promise<void> => new Promise((resolve) => { setTimeout(resolve, 0); });
 
     /** A reactive name model and a reactive field, as the model store and the Alpine component hold them. */
     function setup(fieldName: string, refill: boolean) {
@@ -86,5 +89,79 @@ describe('following a mask, on Alpine\'s own reactivity', () => {
 
         followMask(field, '{{name}}');
         expect(field.value).toBe('');
+    });
+});
+
+describe('following a mask inside a mounted Alpine component', () => {
+    afterEach(async () => {
+        Alpine.destroyTree(document.body);
+        document.body.innerHTML = '';
+        await tick();
+        delete (window as unknown as { Alpine?: unknown }).Alpine;
+    });
+
+    /**
+     * Mount a name field and one that follows it, each bound to an input as on the product form.
+     *
+     * @param {string} code The following field's attribute code.
+     * @param {boolean} refill
+     */
+    async function mountFields(code: string, refill: boolean) {
+        (window as unknown as { Alpine: unknown }).Alpine = Alpine;
+        Alpine.store('nebulaModels', createModelStore());
+        Alpine.data('maskTestField', (config: unknown) => createBaseField(config as NebulaFieldConfig) as object);
+        const configs = [
+            { fieldName: 'product[name]' },
+            { fieldName: `product[${code}]`, mask: '{{name}}', maskRefillsWhenCleared: refill },
+        ];
+        const [name, field] = configs.map((config) => {
+            const root = document.createElement('div');
+            root.setAttribute('x-data', `maskTestField(${JSON.stringify(config)})`);
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.setAttribute('x-model', 'value');
+            root.append(input);
+            document.body.append(root);
+
+            return input;
+        }) as [HTMLInputElement, HTMLInputElement];
+        Alpine.initTree(document.body);
+        await tick();
+
+        const type = async (input: HTMLInputElement, value: string): Promise<void> => {
+            input.value = value;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            await tick();
+        };
+
+        return { name, field, type };
+    }
+
+    it('leaves a cleared field empty until the name changes', async () => {
+        const { name, field, type } = await mountFields('meta_title', false);
+        await type(name, 'Joust');
+        expect(field.value).toBe('Joust');
+
+        await type(field, '');
+        expect(field.value).toBe('');
+
+        await type(name, 'Joust Bag');
+        expect(field.value).toBe('Joust Bag');
+    });
+
+    it('keeps the admin\'s own value, also after a clear', async () => {
+        const { name, field, type } = await mountFields('meta_title', false);
+        await type(name, 'Joust');
+        await type(field, '');
+        await type(field, 'My own title');
+        await type(name, 'Joust Bag');
+        expect(field.value).toBe('My own title');
+    });
+
+    it('refills a cleared SKU at once', async () => {
+        const { name, field, type } = await mountFields('sku', true);
+        await type(name, 'Joust');
+        await type(field, '');
+        expect(field.value).toBe('Joust');
     });
 });

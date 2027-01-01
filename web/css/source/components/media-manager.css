@@ -59,9 +59,34 @@
  * Three panes: folders, library, details. A fixed viewport-relative height rather than page flow,
  * because each pane scrolls independently and the page itself must not.
  */
+/* The manager is laid out by the width it is given, not the window's: the admin sidebar and the
+   picker dialog both narrow it. */
+.nebula-media-shell {
+    display: flex;
+    min-height: 0;
+    width: 100%;
+    flex-direction: column;
+    container: nebula-media / inline-size;
+}
+
+/* The picker dialog takes its width from its contents, which a size container has none of. So it
+   is a container only in a window narrow enough to set the dialog's width. */
+@media (width > 56rem) {
+    .nebula-modal .nebula-media-shell {
+        container-type: normal;
+    }
+}
+
+@media (width <= 56rem) {
+    .nebula-modal:has(.nebula-media-shell) {
+        width: calc(100% - 2rem);
+    }
+}
+
 .nebula-media-manager {
     display: flex;
     width: 100%;
+    min-height: 0;
     height: calc(100vh - 10rem);
     overflow: hidden;
     border: 1px solid var(--nebula-border-default);
@@ -422,6 +447,7 @@
 
 .nebula-media-selection {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
@@ -438,6 +464,7 @@
 
 .nebula-media-selection__actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
 }
@@ -531,6 +558,7 @@
     background-color: color-mix(in srgb, var(--nebula-color-error) 12%, transparent);
     font-size: var(--nebula-font-size-sm);
     color: var(--nebula-ink-error);
+    overflow-wrap: anywhere;
 }
 
 .nebula-media__loading {
@@ -554,7 +582,7 @@
 .nebula-media-grid {
     display: grid;
     gap: 1rem;
-    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
 }
 
 .nebula-media-tile {
@@ -706,6 +734,8 @@
 
 .nebula-media-pager {
     display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
     align-items: center;
     justify-content: space-between;
     padding: 0.625rem 1.25rem;
@@ -1091,4 +1121,72 @@
     padding: 0.5rem 1.25rem 0;
     color: var(--nebula-text-secondary);
     font-size: var(--nebula-font-size-xs);
+}
+
+.nebula-media-confirm {
+    position: absolute;
+    z-index: 20;
+}
+
+/* The Media page grows with its files, so a confirmation centred on the panel can open far off
+   screen. The manager never stacks at 80rem and up. */
+@media (width < 80rem) {
+    .nebula-media-gallery .nebula-media-confirm {
+        position: fixed;
+        z-index: 50;
+    }
+}
+
+/* ------------------------------------------------------------------------------- narrow widths */
+
+@container nebula-media (max-width: 54rem) {
+    .nebula-media-manager {
+        height: auto;
+        flex-direction: column;
+        overflow-y: auto;
+    }
+
+    .nebula-media-sidebar {
+        width: auto;
+        max-height: 14rem;
+        border-right: 0;
+        border-bottom: 1px solid var(--nebula-border-default);
+    }
+
+    .nebula-media-main {
+        flex: none;
+        flex-direction: column;
+    }
+
+    .nebula-media-library,
+    .nebula-media-grid-wrap,
+    .nebula-media-detail__inner,
+    .nebula-media-detail__body {
+        flex: none;
+        overflow: visible;
+    }
+
+    .nebula-media-detail {
+        width: auto;
+        border-left: 0;
+    }
+
+    /* Hidden rather than covered, so the tab order never runs through controls behind the details.
+       The error message stays: a refused rename or delete has to be readable. */
+    .nebula-media-manager:has(.nebula-media-detail__inner) :is(.nebula-media-sidebar, .nebula-media-library > :not([role='alert'])) {
+        display: none;
+    }
+}
+
+@media (hover: none) {
+    .nebula-media-tree__actions,
+    .nebula-media-tile__check,
+    .nebula-media-tile__delete {
+        opacity: 1;
+    }
+
+    /* The bare icon would sit straight on the picture. */
+    .nebula-media-tile__delete {
+        background-color: var(--nebula-bg-primary);
+    }
 }

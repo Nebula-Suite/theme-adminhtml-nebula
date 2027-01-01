@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Email template preview.
+ *
+ * Core submits the form from a `require(['jquery'])` callback, which never runs here: Nebula loads
+ * no RequireJS. Plain script, because the preview layout removes the page's bundle and Alpine.
+ *
+ * @var \Magento\Backend\Block\Page $block
+ * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
+ * @var \Magento\Framework\Escaper $escaper
+ */
+?>
+<div id="preview" class="cms-revision-preview nebula-preview">
+    <iframe
+        name="preview_iframe"
+        id="preview_iframe"
+        class="preview_iframe nebula-preview-frame"
+        frameborder="0"
+        title="<?= $escaper->escapeHtmlAttr((string) __('Preview')) ?>"
+        width="100%"
+        sandbox="allow-scripts allow-same-origin allow-pointer-lock"
+    ></iframe>
+    <form id="preview_form"
+          action="<?= $escaper->escapeUrl($block->getUrl('*/*/popup')) ?>"
+          method="post"
+          target="preview_iframe"
+    >
+        <input type="hidden" name="form_key" value="<?= /* @noEscape */ $block->getFormKey() ?>" />
+        <?php foreach ($block->getPreviewFormViewModel()->getFormFields() as $name => $value) : ?>
+            <input type="hidden"
+                   name="<?= $escaper->escapeHtmlAttr($name) ?>"
+                   value="<?= $escaper->escapeHtmlAttr($value) ?>"
+            />
+        <?php endforeach; ?>
+    </form>
+</div>
+
+<?php
+$scriptString = <<<'SCRIPT'
+(function () {
+    var form = document.getElementById('preview_form');
+    var frame = document.getElementById('preview_iframe');
+
+    if (!form || !frame) {
+        return;
+    }
+
+    frame.addEventListener('load', function () {
+        var doc = frame.contentDocument;
+        if (doc && doc.body) {
+            frame.style.height = Math.max(doc.body.scrollHeight, 400) + 'px';
+        }
+    });
+
+    form.submit();
+})();
+SCRIPT;
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $scriptString, false) ?>

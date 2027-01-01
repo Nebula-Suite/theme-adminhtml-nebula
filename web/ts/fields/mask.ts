@@ -4,9 +4,8 @@
  * (masks from `catalog/fields_masks/*`).
  *
  * Core stops importing once the admin types into the field, and imports again after the field is
- * cleared: at the next source change, or at once for the SKU (`autoImportIfEmpty`). Unless it refills
- * at once, the field's own value is read untracked, so the effect re-runs only when a source field
- * changes. A value that is neither empty nor the last one written counts as the admin's.
+ * cleared: at the next source change, or at once for the SKU (`autoImportIfEmpty`). A value that is
+ * neither empty nor the last one written counts as the admin's.
  */
 
 import type { NebulaModelStore } from '../models';
@@ -74,6 +73,7 @@ export function followMask(field: MaskedField, mask: string, refillWhenCleared =
     if (placeholders.length === 0 || !window.Alpine?.effect) return;
 
     let written = '';
+    let lastFilled: string | null = null;
     window.Alpine.effect(() => {
         const store = window.Alpine.store('nebulaModels') as NebulaModelStore | undefined;
         const values: Record<string, string> = {};
@@ -82,10 +82,16 @@ export function followMask(field: MaskedField, mask: string, refillWhenCleared =
             values[code] = source?.value === undefined || source.value === null ? '' : String(source.value);
         }
 
-        const current = String((refillWhenCleared ? field : window.Alpine.raw(field)).value ?? '');
+        // Returning before the value is read keeps clearing the field from counting as a source change.
+        // `Alpine.raw()` cannot do that here: a component's `this` is a merged proxy it does not unwrap.
+        const filled = fillMask(mask, values);
+        if (!refillWhenCleared && filled === lastFilled) return;
+        lastFilled = filled;
+
+        const current = String(field.value ?? '');
         if (current !== '' && current !== written) return;
 
-        written = fillMask(mask, values);
+        written = filled;
         field.value = written;
     });
 }
