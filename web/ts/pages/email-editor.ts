@@ -23,23 +23,7 @@ import type {
     VarsMode,
 } from '../email/types';
 import { escapeAttr } from '../fields/emailTokenModel';
-import type { EmailQuillController } from '../fields/emailTokenBlots';
-import { placeInsertion } from '../email/placeInsertion';
-import { splitTemplateContent, joinTemplateContent } from '../email/templateContent';
-import type { TemplateParts } from '../email/templateContent';
-import { scopeCss } from '../email/scopeCss';
-
-/**
- * Pull the CSS text out of a `{{css}}`-rendered fragment. Magento's css directive
- * returns raw CSS (no wrapper); an inlinecss/error path may wrap it in `<style>` or
- * be an HTML error card — handle all three, and treat leading markup as "no CSS".
- */
-function extractEmailCss(rendered: string): string {
-    if (/<style[^>]*>/i.test(rendered)) {
-        return [...rendered.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1] ?? '').join('\n');
-    }
-    return /^\s*</.test(rendered) ? '' : rendered;
-}
+import { renderEmailTextPanel } from '../email/emailTextPanel';
 
 interface SaveResponse {
     success: boolean;
@@ -126,25 +110,8 @@ export function registerEmailEditor(): void {
             warnings: [] as string[],
             error: '' as string,
 
-            // Visual (Quill) tab. It edits ONLY the middle content between the
-            // header/footer includes (visualParts carries the wrap), is mounted
-            // lazily, and rewrites the source only on a real edit (visualDirty).
-            visualController: null as EmailQuillController | null,
-            visualParts: null as TemplateParts | null,
-            // The last middle source the visual editor emitted. onChange fires for
-            // benign DOM mutations too (Quill's observer sees the block-preview iframe
-            // we inject); since serialize ignores block children the emitted source is
-            // then unchanged, so comparing against this baseline keeps opening/painting
-            // from ever dirtying the document — only a real content change does.
-            visualLastSrc: '' as string,
-            visualDirty: false,
+            // True when the source cannot be split into texts and layout.
             visualReadOnly: false,
-            // Trans (⇄) popup: a double-clicked trans box edits its base text here. The
-            // promise resolves when the merchant saves/cancels; the Quill layer then
-            // replaces the box. (Per-language translations arrive in v2.)
-            transPopupOpen: false,
-            transDraft: { text: '', bindings: '' } as { text: string; bindings: string },
-            transResolve: null as ((v: { text: string; bindings: string } | null) => void) | null,
 
             init(): void {
                 const config = readConfig(this.$refs?.['emailConfig']);
@@ -297,12 +264,6 @@ export function registerEmailEditor(): void {
 
                 this.previousStoreId = Number(this.storeId);
                 this.core?.setStore(Number(this.storeId));
-                // The header/footer chrome is resolved per store view, so keep the
-                // Visual chrome + block previews in step when the store changes.
-                if (this.activeTab === 'visual' && this.visualParts) {
-                    void this.renderBlockCards();
-                    void this.applyEmailStyles();
-                }
             },
             onThemeChange(): void {
                 this.core?.setForceTheme(this.forceThemeId ? Number(this.forceThemeId) : null);
@@ -317,187 +278,18 @@ export function registerEmailEditor(): void {
                 this.core?.setRecord(this.recordId || null);
             },
 
-            /**
-             * Enter the Visual (Quill) tab. It edits ONLY the middle content of
-             * the body — the header/footer `{{template config_path=…}}` includes
-             * are carved off (splitTemplateContent) and spliced back untouched, so
-             * Quill never sees or reformats them (they have their own editor
-             * modes). Mounts Nebula's Quill via window.NebulaQuill.createEmail,
-             * which tokenizes each `{{directive}}` into a typed, styled box/chip and
-             * serializes them back to exact source on change. Guard: onChange fires
-             * only on a real edit, so opening-without-editing never rewrites the
-             * source. A middle Quill cannot rebuild byte for byte opens read only.
-             */
+            /** Show the texts of the source as it is now. An edit goes straight back into the source. */
             openVisual(): void {
                 const host = this.$refs?.['visualHost'] as HTMLElement | undefined;
-                const parts = splitTemplateContent(this.core?.getSource() ?? '');
-                this.visualParts = parts;
-                if (!host || !this.core) {
+                const core = this.core;
+                if (!host || !core || !this.config) {
                     return;
                 }
-                const factory = window.NebulaQuill?.createEmail;
-                if (!factory) {
-                    this.error = t('The visual editor could not load.');
-                    return;
-                }
-                if (this.visualController) {
-                    // Re-entering: refresh from the current middle content. This is the #221
-                    // sequence — `setHtml` goes through `swapEditorHtml`, which applies as
-                    // `'silent'` and so fires no `onChange`, leaving the tab clean.
-                    this.visualController.setHtml(parts.content);
-                    this.visualLastSrc = this.visualController.getHtml();
-                    this.visualReadOnly = this.visualController.isReadOnly();
-                    void this.renderBlockCards();
-                    void this.applyEmailStyles();
-                    return;
-                }
-                // createEmail's onChange already yields serialized `{{directive}}`
-                // source for the middle — splice it back between the includes. Skip
-                // no-op emissions (see visualLastSrc) so painting never dirties.
-                this.visualController = factory(
-                    host,
-                    parts.content,
-                    (src) => {
-                        if (src === this.visualLastSrc) {
-                            return;
-                        }
-                        this.visualLastSrc = src;
-                        this.visualDirty = true;
-                        const wrap = this.visualParts;
-                        if (wrap) {
-                            this.core?.setSourceHtml(joinTemplateContent(wrap, src));
-                        }
-                    },
-                    {
-                        // Double-click a variable chip → the existing picker, pre-filled.
-                        onEditVar: (directive) =>
-                            window.NebulaDirective?.openVariable?.({ directive }) ?? Promise.resolve(null),
-                        // Double-click a trans box → the popup (base text now; translations v2).
-                        onEditTrans: (current) => this.openTransPopup(current),
-                    },
-                );
-                this.visualReadOnly = this.visualController.isReadOnly();
-                this.visualLastSrc = this.visualController.getHtml();
-                void this.renderBlockCards();
-                void this.applyEmailStyles();
-            },
-
-            /**
-             * Fill every `{{layout}}`/`{{block}}` card with a live preview of what the
-             * server renders there (the order-items table, an address block, …) via the
-             * same preview transport, in a sandboxed iframe so its email CSS can't leak
-             * into the admin. The card is a read-only Quill embed; serialize ignores its
-             * children (it round-trips from `data-src`), so the injected iframe never
-             * reaches the saved source. Best-effort: a failure leaves the labelled card.
-             */
-            async renderBlockCards(): Promise<void> {
-                const host = this.$refs?.['visualHost'] as HTMLElement | undefined;
-                if (!host || !this.core) {
-                    return;
-                }
-                const cards = Array.from(host.querySelectorAll<HTMLElement>('[data-token="block"]'));
-                for (const card of cards) {
-                    const src = card.dataset.src;
-                    if (!src) {
-                        continue;
-                    }
-                    try {
-                        const html = await this.core.renderFragment(src);
-                        // A block only previews when it actually rendered something. A bare
-                        // {{layout}} with no order context (e.g. a blank template) yields an
-                        // empty/error fragment — keep the clean labelled card, don't inject a
-                        // blank iframe.
-                        const hasContent = html.replace(/<[^>]+>/g, '').replace(/&\w+;/g, '').trim().length > 0
-                            && !/color:#b00/.test(html);
-                        if (!hasContent) {
-                            card.querySelector('iframe.nebula-eblock-preview')?.remove();
-                            continue;
-                        }
-                        let frame = card.querySelector<HTMLIFrameElement>('iframe.nebula-eblock-preview');
-                        if (!frame) {
-                            frame = document.createElement('iframe');
-                            frame.className = 'nebula-eblock-preview';
-                            frame.setAttribute('sandbox', 'allow-same-origin');
-                            frame.setAttribute('scrolling', 'no');
-                            frame.setAttribute('tabindex', '-1');
-                            frame.style.cssText =
-                                'width:100%;border:0;display:block;background:#fff;border-radius:6px;margin-top:6px';
-                            card.appendChild(frame);
-                        }
-                        const target = frame;
-                        const fit = (): void => {
-                            try {
-                                const doc = target.contentDocument;
-                                if (doc) {
-                                    target.style.height = `${Math.max(
-                                        doc.documentElement.scrollHeight,
-                                        doc.body?.scrollHeight ?? 0,
-                                    )}px`;
-                                }
-                            } catch {
-                                /* same-origin guard */
-                            }
-                        };
-                        frame.addEventListener('load', () => { fit(); window.setTimeout(fit, 300); }, { once: true });
-                        frame.srcdoc = html;
-                    } catch {
-                        /* leave the labelled card as-is */
-                    }
-                }
-            },
-
-            /**
-             * Load the store's REAL generated email CSS and inject it, scoped to the
-             * editable middle, so the content reads like the sent email (typography,
-             * links, buttons) instead of a bare approximation. Fetched through the same
-             * preview transport (so it follows the current store/theme) and scoped to
-             * `.nebula-email-canvas .ql-editor` so it can't leak into the admin. Best-
-             * effort: on any failure the editor still works, just less email-like.
-             */
-            async applyEmailStyles(): Promise<void> {
-                if (!this.core) {
-                    return;
-                }
-                try {
-                    const rendered = await this.core.renderFragment(
-                        '{{css file="css/email.css"}}{{css file="css/email-inline.css"}}',
-                    );
-                    const css = extractEmailCss(rendered);
-                    if (css.trim() === '') {
-                        return;
-                    }
-                    const scoped = scopeCss(css, '.nebula-email-canvas .ql-editor');
-                    let styleEl = document.getElementById('nebula-email-scoped-styles') as HTMLStyleElement | null;
-                    if (!styleEl) {
-                        styleEl = document.createElement('style');
-                        styleEl.id = 'nebula-email-scoped-styles';
-                        document.head.appendChild(styleEl);
-                    }
-                    styleEl.textContent = scoped;
-                } catch {
-                    /* best-effort — the editor still works without email styling */
-                }
-            },
-
-            /** Open the trans popup for a box and resolve once the merchant acts on it. */
-            openTransPopup(
-                current: { text: string; bindings: string },
-            ): Promise<{ text: string; bindings: string } | null> {
-                return new Promise((resolve) => {
-                    this.transDraft = { text: current.text, bindings: current.bindings };
-                    this.transResolve = resolve;
-                    this.transPopupOpen = true;
+                this.visualReadOnly = !renderEmailTextPanel(host, {
+                    source: core.getSource(),
+                    type: this.config.template.type,
+                    onChange: (source) => core.setSourceHtml(source),
                 });
-            },
-            saveTransPopup(): void {
-                this.transResolve?.({ text: this.transDraft.text, bindings: this.transDraft.bindings });
-                this.transResolve = null;
-                this.transPopupOpen = false;
-            },
-            cancelTransPopup(): void {
-                this.transResolve?.(null);
-                this.transResolve = null;
-                this.transPopupOpen = false;
             },
 
             /** Delete the current (saved) template, then return to the grid. */
@@ -569,20 +361,9 @@ export function registerEmailEditor(): void {
             },
 
             // ── Insert helpers (bridge Nebula's existing pickers) ────────────
-            /** Insert at the caret of the open tab. A read only Visual tab inserts in the source. */
+            /** Insert at the caret of the source. */
             insertIntoSource(text: string): void {
-                if (this.activeTab === 'visual' && this.visualController && !this.visualReadOnly) {
-                    this.visualController.insert(text);
-                    return;
-                }
-                const rebuild = window.NebulaQuill?.rebuildEmailSource;
-                this.core?.insertIntoSource(
-                    text,
-                    rebuild && ((source, change) => placeInsertion(source, change, rebuild)),
-                );
-                if (this.activeTab === 'visual') {
-                    this.openVisual();
-                }
+                this.core?.insertIntoSource(text);
             },
             async insertVariable(): Promise<void> {
                 const directive = await window.NebulaDirective?.openVariable?.();
@@ -743,7 +524,6 @@ export function registerEmailEditor(): void {
             },
 
             destroy(): void {
-                this.visualController?.destroy();
                 this.customEditor?.destroy();
                 this.core?.destroy();
             },

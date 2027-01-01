@@ -1,12 +1,12 @@
 /**
  * Prefix every selector in a whole stylesheet with `scope`, so the generated email
- * CSS can be injected into the admin page (over the Quill editor) WITHOUT leaking into
+ * CSS can be injected into the admin page (over an editor canvas) WITHOUT leaking into
  * the admin. Email CSS styles bare `html`/`body`/`p`/`a`/… — unscoped it would wreck
  * the admin (e.g. `html { font-size: 62.5% }`), so scoping is mandatory and must work
  * across browsers, hence manual prefixing rather than the not-yet-universal `@scope`.
  *
  * Rules:
- * - `html` / `body` / `:root` map to the scope root itself (the editor IS the body).
+ * - `html` / `body` / `:root` map to the scope root itself (the canvas IS the body).
  * - `@media` / `@supports` / `@container` bodies are recursed (their inner selectors scoped).
  * - `@font-face` / `@keyframes` / `@page` are emitted verbatim (no selector to scope).
  * - `@import` / `@charset` are dropped (no external loads, no document-level statements).

@@ -1,0 +1,96 @@
+/*
+ * The email editor's Visual tab: one field per text, with the layout between them as locked
+ * bars. It is admin chrome, so every colour is a token.
+ */
+
+.nebula-email-texts,
+.nebula-email-texts-list,
+.nebula-email-texts-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nebula-spacing-sm);
+    min-width: 0;
+}
+
+.nebula-email-texts-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.nebula-email-texts-bar {
+    padding: 0.125rem var(--nebula-spacing-sm);
+    border: 1px dashed var(--nebula-border-default);
+    border-radius: var(--nebula-radius-md);
+    background: var(--nebula-bg-secondary);
+    color: var(--nebula-text-secondary);
+    font-size: var(--nebula-font-size-xs);
+    overflow-wrap: anywhere;
+}
+
+.nebula-email-texts-group {
+    padding-inline-start: var(--nebula-spacing-md);
+    border-inline-start: 2px solid var(--nebula-border-default);
+}
+
+.nebula-email-texts-condition {
+    margin: 0;
+    color: var(--nebula-text-secondary);
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.nebula-email-texts-sentence {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.375rem;
+}
+
+.nebula-email-texts-field {
+    display: flex;
+    flex: 1 1 12rem;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+}
+
+textarea.nebula-email-texts-input {
+    width: 100%;
+    min-height: 0;
+    overflow: hidden;
+    resize: none;
+}
+
+textarea.nebula-email-texts-input[aria-invalid="true"] {
+    border-color: var(--nebula-ink-error);
+}
+
+.nebula-email-texts-error,
+.nebula-email-texts-empty {
+    color: var(--nebula-text-primary);
+    font-size: var(--nebula-font-size-xs);
+}
+
+.nebula-email-texts-chip,
+.nebula-email-texts-fixed {
+    max-width: 100%;
+    padding: 0.25rem 0;
+    color: var(--nebula-text-secondary);
+    font-size: var(--nebula-font-size-sm);
+    overflow-wrap: anywhere;
+}
+
+.nebula-email-texts-chip {
+    padding-inline: var(--nebula-spacing-sm);
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-md);
+    background: var(--nebula-bg-secondary);
+}
+
+/* Where a link or bold text starts or ends, which stays as it is. */
+.nebula-email-texts-mark {
+    align-self: stretch;
+    border-inline-start: 2px solid var(--nebula-border-default);
+}

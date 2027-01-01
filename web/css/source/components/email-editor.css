@@ -121,3 +121,7 @@
         display: none;
     }
 }
+
+.nebula-email-visual-hint {
+    color: var(--nebula-text-tertiary);
+}

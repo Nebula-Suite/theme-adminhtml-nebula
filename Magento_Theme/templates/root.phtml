@@ -12,6 +12,13 @@
 
 /** @var \Magento\Framework\View\Result\Page $this */
 
+// The email template popup is a whole document, framed to show what the customer receives, so no
+// admin stylesheet, script or wrapper may touch it.
+if (in_array('adminhtml_email_template_popup', $this->getLayout()->getUpdate()->getHandles(), true)) {
+    echo $layoutContent;
+    return;
+}
+
 // nebula:allow-object-manager root-page-template — root.phtml is rendered by
 // Magento's Result\Page which does not accept block arguments; this single
 // lookup is the one place in Nebula where a ViewModel cannot be bound via
@@ -48,33 +55,12 @@ $nebulaBranding = \Magento\Framework\App\ObjectManager::getInstance()
     ->get(\Nebula\Core\ViewModel\AdminBranding::class);
 $faviconUrl = $nebulaBranding->getFaviconUrl() ?? $this->getViewFileUrl('images/nebula-logo.png');
 
-/*
- * A bare render: no admin chrome, no theme JS, no reveal-on-load gate.
- *
- * These handles produce a document that is framed and previewed, not navigated
- * to — the rendered newsletter email behind Preview Template. Two things about
- * the normal shell are actively wrong there. The preview iframe is sandboxed
- * without `allow-scripts` (a template is admin-authored content and may carry a
- * <script>, which must never run same-origin in the admin), so every script this
- * template emits is blocked and logged as a console error. And `data-nebula-loading`
- * hides the body until JS removes it, which in a frame where JS cannot run means
- * the preview is one CSS rule away from rendering nothing at all.
- *
- * So the chrome is skipped rather than the sandbox loosened.
- */
-$nebulaBareHandles = ['newsletter_template_preview_popup'];
-$nebulaIsBare = (bool) array_intersect(
-    $nebulaBareHandles,
-    $this->getLayout()->getUpdate()->getHandles()
-);
-
 ?>
 <!-- NEBULA_ROOT_PHTML_MARKER -->
 <!doctype html>
 <html <?= /* @noEscape */ $htmlAttributes ?> class="h-full bg-gray-100 dark:bg-gray-900">
     <head <?= /* @noEscape */ $headAttributes ?>>
         <meta charset="utf-8">
-        <?php if (!$nebulaIsBare) : ?>
         <?php ob_start(); ?>
             // Sync dark-mode resolution — runs BEFORE the html element paints
             // so html bg picks up the dark variant on first frame. Without this,
@@ -100,7 +86,6 @@ $nebulaIsBare = (bool) array_intersect(
             })();
         <?php $rootDarkModeScript = ob_get_clean(); ?>
         <?= /* @noEscape */ $secureRenderer->renderTag('script', [], $rootDarkModeScript, false) ?>
-        <?php endif; ?>
         <?php ob_start(); ?>
             [x-cloak]{display:none!important}
             /* FOUC kill-switch: body stays invisible until layout content is
@@ -277,15 +262,12 @@ $nebulaIsBare = (bool) array_intersect(
         <?php if ($skinCss): ?>
             <?= /* @noEscape */ $secureRenderer->renderTag('style', [], $skinCss, false) ?>
         <?php endif; ?>
-        <?php if (!$nebulaIsBare) : ?>
         <?php include __DIR__ . '/partials/runtime-bootstrap.phtml'; ?>
-        <?php endif; ?>
     </head>
     <body <?= /* @noEscape */ $bodyAttributes ?>
-          <?= $nebulaIsBare ? '' : 'data-nebula-loading' ?>
+          data-nebula-loading
           x-data="{}"
           :class="($store.nebula.darkMode ? 'dark ' : '') + ($store.nebula.sidebarCollapsed ? 'sidebar-collapsed' : '')">
-        <?php if (!$nebulaIsBare) : ?>
         <?php ob_start(); ?>
             // Mirror the html-level classes onto body so existing CSS rules
             // targeting body.dark / body.sidebar-collapsed keep working.
@@ -298,9 +280,7 @@ $nebulaIsBare = (bool) array_intersect(
             }
         <?php $rootBodyClassScript = ob_get_clean(); ?>
         <?= /* @noEscape */ $secureRenderer->renderTag('script', [], $rootBodyClassScript, false) ?>
-        <?php endif; ?>
         <?= /* @noEscape */ $layoutContent ?>
-        <?php if (!$nebulaIsBare) : ?>
         <?php ob_start(); ?>
             // Reveal the body only once DOM is fully parsed, Alpine has booted,
             // legacy mage-init has had a chance to fire, and the next paint is
@@ -327,7 +307,6 @@ $nebulaIsBare = (bool) array_intersect(
             })();
         <?php $rootRevealScript = ob_get_clean(); ?>
         <?= /* @noEscape */ $secureRenderer->renderTag('script', [], $rootRevealScript, false) ?>
-        <?php endif; ?>
         <!-- Mobile sidebar backdrop — closes the drawer when tapped -->
         <div x-show="!$store.nebula.sidebarCollapsed"
              x-cloak

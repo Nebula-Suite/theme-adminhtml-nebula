@@ -217,8 +217,20 @@ describe('a template of type text', () => {
             .toBe('{{trans "Bye \\"x\\" & <y> \\\\ z"|raw}}');
     });
 
-    it.each(["Tom's", 'a "b"', 'AT&T', 'A < B', 'A > B'])('refuses what Magento would send as entities: %s', (typed) => {
-        expect(replaceEmailText('{{trans "a"}}', 0, typed, 'text')).toEqual({ ok: false, reason: 'character' });
+    it.each(["Tom's", 'a "b"', 'AT&T', 'A < B', 'A > B'])('prints raw what Magento would send as entities: %s', (typed) => {
+        const edited = edit('{{trans "a"}}', 0, typed, 'text');
+
+        expect(edited.endsWith('|raw}}')).toBe(true);
+        expect(texts(edited, 'text')).toEqual([typed]);
+    });
+
+    it('adds the modifier after the variables of a sentence with a placeholder', () => {
+        expect(edit('{{trans "Hi %name," name=$name}}', 1, "' ,", 'text'))
+            .toBe(`{{trans "Hi %name' ," name=$name|raw}}`);
+    });
+
+    it('keeps the modifier a directive asks for', () => {
+        expect(replaceEmailText('{{trans "a"|escape}}', 0, "Tom's", 'text')).toEqual({ ok: false, reason: 'character' });
     });
 
     it('accepts such a translation unchanged', () => {

@@ -132,16 +132,6 @@ export type PreviewTransport = (
     signal: AbortSignal,
 ) => Promise<PreviewResponse>;
 
-/** One replacement in the source, with the caret going after `text`. */
-export interface SourceChange {
-    from: number;
-    to: number;
-    text: string;
-}
-
-/** Decide what an insertion at the caret changes in the source. */
-export type PlaceInsertion = (source: string, change: SourceChange) => SourceChange;
-
 /**
  * A pluggable code editor. `TextareaCodeEditor` is the zero-dependency default
  * (and the test target); `CodeMirrorEditor` swaps in syntax highlighting + line
@@ -154,7 +144,7 @@ export interface CodeEditor {
     /** Register a change handler. The most recent registration wins. */
     onChange(handler: (value: string) => void): void;
     /** Insert text at the caret (used by the insert-variable/widget/image helpers). */
-    insertAtCursor(text: string, place?: PlaceInsertion): void;
+    insertAtCursor(text: string): void;
     focus(): void;
     destroy(): void;
 }

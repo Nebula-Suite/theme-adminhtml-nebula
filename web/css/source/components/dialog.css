@@ -69,7 +69,8 @@
    height — a flex column with a scrolling body between a fixed head and foot. It
    deliberately sets no height or overflow: those belong to the caller's utilities,
    for the reason given at the top of this file. */
-.nebula-modal--frame {
+.nebula-modal--frame,
+.nebula-modal-frame {
   background: var(--nebula-bg-primary);
   border: 1px solid var(--nebula-border-default);
   border-radius: var(--nebula-radius-xl);
@@ -83,7 +84,8 @@
 
 /* Fixed head above a scrolling body. Not flex — a head often stacks a title row and
    a search field; the row inside it does its own layout. */
-.nebula-modal__head {
+.nebula-modal__head,
+.nebula-modal-head {
   padding: var(--nebula-spacing-md) var(--nebula-spacing-lg);
   border-bottom: 1px solid var(--nebula-border-default);
 }
@@ -126,6 +128,7 @@
 }
 
 .nebula-modal__title,
+.nebula-modal-title,
 .nebula-upsell-title {
   font-size: var(--nebula-font-size-lg);
   font-weight: 600;

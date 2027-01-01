@@ -169,6 +169,22 @@ function layoutOf(source: string, parts: EmailPart[]): string {
 const isText = (part: EmailPart): part is EmailTextPart => part.kind === 'text';
 
 /**
+ * Stop Magento from HTML escaping the `{{trans}}` that holds the text, which in a text template
+ * would put entities in the mail. A directive that asks for a modifier keeps it.
+ *
+ * @returns The source with `|raw`, or null when the directive has a modifier.
+ */
+function withRawModifier(source: string, parts: EmailPart[], part: EmailTextPart): string | null {
+    const closing = parts.find((other) => other.kind === 'directive' && other.start >= part.end
+        && source.slice(other.start, other.end).endsWith('}}'));
+    if (!closing || source.slice(closing.start, closing.end).includes('|')) {
+        return null;
+    }
+
+    return `${source.slice(0, closing.end - 2)}|raw${source.slice(closing.end - 2)}`;
+}
+
+/**
  * Replace one text of a template and check the result by reading it again.
  *
  * @param source The template source.
@@ -195,7 +211,9 @@ export function replaceEmailText(
     }
 
     if (part.sentAsEntities && /[&<>"']/.test(typed) && typed !== readEmailText(source, part)) {
-        return { ok: false, reason: 'character' };
+        const raw = withRawModifier(source, parts, part);
+
+        return raw === null ? { ok: false, reason: 'character' } : replaceEmailText(raw, index, typed, type);
     }
 
     const edited = replaceChanged(source, part, typed);

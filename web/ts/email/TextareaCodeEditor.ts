@@ -1,4 +1,4 @@
-import type { CodeEditor, PlaceInsertion } from './types';
+import type { CodeEditor } from './types';
 
 /**
  * Zero-dependency {@link CodeEditor} backed by a plain `<textarea>`.
@@ -33,20 +33,16 @@ export class TextareaCodeEditor implements CodeEditor {
         this.handler = handler;
     }
 
-    insertAtCursor(text: string, place?: PlaceInsertion): void {
+    insertAtCursor(text: string): void {
         const source = this.textarea.value;
-        const atCaret = {
-            from: this.textarea.selectionStart ?? source.length,
-            to: this.textarea.selectionEnd ?? source.length,
-            text,
-        };
-        const change = place?.(source, atCaret) ?? atCaret;
+        const from = this.textarea.selectionStart ?? source.length;
+        const to = this.textarea.selectionEnd ?? source.length;
 
-        this.textarea.value = source.slice(0, change.from) + change.text + source.slice(change.to);
+        this.textarea.value = source.slice(0, from) + text + source.slice(to);
 
         // Drop the caret just after the inserted text so a second insert appends
         // rather than overwriting the first.
-        const caret = change.from + change.text.length;
+        const caret = from + text.length;
         this.textarea.selectionStart = caret;
         this.textarea.selectionEnd = caret;
 

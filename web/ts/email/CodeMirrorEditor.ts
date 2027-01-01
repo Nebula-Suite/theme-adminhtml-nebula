@@ -7,7 +7,7 @@ import { html } from '@codemirror/lang-html';
 import { css } from '@codemirror/lang-css';
 import { HighlightStyle, syntaxHighlighting, type TagStyle } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
-import type { CodeEditor, PlaceInsertion } from './types';
+import type { CodeEditor } from './types';
 
 export type CodeLanguage = 'html' | 'css';
 
@@ -163,13 +163,11 @@ export class CodeMirrorEditor implements CodeEditor {
         this.handler = handler;
     }
 
-    insertAtCursor(text: string, place?: PlaceInsertion): void {
+    insertAtCursor(text: string): void {
         const { from, to } = this.view.state.selection.main;
-        const atCaret = { from, to, text };
-        const change = place?.(this.getValue(), atCaret) ?? atCaret;
         this.view.dispatch({
-            changes: { from: change.from, to: change.to, insert: change.text },
-            selection: { anchor: change.from + change.text.length },
+            changes: { from, to, insert: text },
+            selection: { anchor: from + text.length },
         });
         this.view.focus();
     }

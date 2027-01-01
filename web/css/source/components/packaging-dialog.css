@@ -1,0 +1,90 @@
+/*
+ * Core's Create Packages dialog, the one Magento UI modal Nebula opens. Its wrapper is hidden with
+ * visibility rather than display because core moves focus into the dialog on transitionend.
+ */
+.modals-wrapper > .modal-slide:has(#packaging_window) {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    /* The widget writes its own inline z-index, which loses to the sticky action bar. */
+    z-index: 9999 !important;
+    align-items: center;
+    justify-content: center;
+    padding: var(--nebula-spacing-lg);
+    background-color: rgb(17 24 39 / 0.4);
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.15s, visibility 0.15s;
+
+    &._show {
+        visibility: visible;
+        opacity: 1;
+    }
+
+    & .modal-inner-wrap {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: 72rem;
+        max-height: 100%;
+        overflow: auto;
+        background: var(--nebula-bg-primary);
+        color: var(--nebula-text-primary);
+        border: 1px solid var(--nebula-border-default);
+        border-radius: var(--nebula-radius-xl);
+        box-shadow: var(--nebula-shadow-lg);
+    }
+
+    & .modal-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--nebula-spacing-md);
+        padding: var(--nebula-spacing-md) var(--nebula-spacing-lg);
+        border-bottom: 1px solid var(--nebula-border-default);
+    }
+
+    & .modal-title {
+        margin-inline-end: auto;
+        font-size: var(--nebula-font-size-lg);
+        font-weight: 600;
+    }
+
+    & .page-actions-buttons {
+        display: flex;
+        gap: var(--nebula-spacing-sm);
+    }
+
+    & .modal-header button {
+        padding: 0.375rem 0.75rem;
+        border: 1px solid var(--nebula-border-default);
+        border-radius: var(--nebula-radius-md);
+        cursor: pointer;
+    }
+
+    & .modal-header .action-close {
+        order: 1;
+    }
+
+    & .modal-header button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    & .modal-content {
+        padding: var(--nebula-spacing-lg);
+        overflow-x: auto;
+
+        & :is(th, td) {
+            padding: 0.25rem;
+            vertical-align: top;
+        }
+
+        & button {
+            padding: 0.375rem 0.75rem;
+            border: 1px solid var(--nebula-border-default);
+            border-radius: var(--nebula-radius-md);
+            cursor: pointer;
+        }
+    }
+}

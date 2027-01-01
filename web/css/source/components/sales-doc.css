@@ -321,12 +321,14 @@
     margin: 0;
 }
 
-.nebula-info__label {
+.nebula-info__label,
+.nebula-info-label {
     font-size: var(--nebula-font-size-xs);
     color: var(--nebula-text-tertiary);
 }
 
-.nebula-info__value {
+.nebula-info__value,
+.nebula-info-value {
     margin: 2px 0 0;
     font-size: var(--nebula-font-size-sm);
     color: var(--nebula-text-primary);

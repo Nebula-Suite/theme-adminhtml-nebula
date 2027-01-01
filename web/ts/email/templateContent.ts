@@ -4,10 +4,10 @@
  *
  * A transactional template is `{{template config_path="design/email/header_template"}}`,
  * then the body, then `{{template config_path="design/email/footer_template"}}`.
- * The Visual (Quill) editor may only touch the middle — the header/footer are
+ * The Visual tab may only touch the middle — the header/footer are
  * edited separately (their own editor modes), and their `{{template …}}` include
  * directives must survive verbatim. So we carve the body at those two markers and
- * only ever hand Quill `content`; `before`/`after` are spliced back untouched.
+ * only ever hand it `content`; `before`/`after` are spliced back untouched.
  *
  * PARTIAL chrome is tolerated: a header-only template still gets its include
  * carved into `before` (content = everything after it), a footer-only template
