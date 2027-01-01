@@ -398,3 +398,115 @@ describe('a refused delete', () => {
         root.remove();
     });
 });
+
+describe('the delete confirmation', () => {
+    it('deletes the files it asked about, not a selection changed behind it', async () => {
+        const component = mount();
+        const deleted: unknown[] = [];
+        vi.stubGlobal('fetch', vi.fn(async (input: string, init?: RequestInit) => {
+            if (input === CONFIG.deleteFileUrl) {
+                deleted.push((init?.body as FormData).get('file'));
+            }
+
+            return jsonResponse(contents([]));
+        }));
+        component.bulkSelected = { a: true, b: true };
+        component.openBulkDeleteDialog();
+
+        component.bulkSelected = { b: true, c: true, d: true };
+        await component.confirmDeleteFile();
+
+        expect(deleted).toEqual(['a', 'b']);
+        expect(component.bulkSelected).toEqual({ c: true, d: true });
+    });
+});
+
+describe('focus after a delete or a closed preview', () => {
+    /**
+     * Mounts a component whose page shows the given tiles, all of them visible.
+     *
+     * @param ids
+     * @returns The component and the page it stands on.
+     */
+    function mountWithTiles(ids: string[]) {
+        const component = mount();
+        const root = document.createElement('div');
+        root.innerHTML = '<div class="nebula-media-grid-wrap" tabindex="-1">'
+            + ids.map((id) => `<button data-file-id="${id}"></button>`).join('') + '</div>';
+        root.querySelectorAll('button').forEach((tile) => {
+            tile.getClientRects = () => [{}] as unknown as DOMRectList;
+        });
+        document.body.append(root);
+        component.$root = root;
+        component.$nextTick = (callback: () => void) => callback();
+
+        return { component, root };
+    }
+
+    /**
+     * @param before  Files listed when the delete starts.
+     * @param remove  Files to delete.
+     * @returns The file whose tile has focus afterwards, or null.
+     */
+    async function focusAfterDelete(before: string[], remove: string[]): Promise<string | null | undefined> {
+        const left = before.filter((id) => !remove.includes(id));
+        const { component, root } = mountWithTiles(left);
+        vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(contents(left.map((id) => file(id))))));
+        component.applyContents(contents(before.map((id) => file(id))));
+        component.bulkSelected = Object.fromEntries(remove.map((id) => [id, true]));
+        component.openBulkDeleteDialog();
+        await component.confirmDeleteFile();
+        const focused = document.activeElement;
+        root.remove();
+
+        return focused?.matches('.nebula-media-grid-wrap') ? 'list' : focused?.getAttribute('data-file-id');
+    }
+
+    it('goes to the file that took the place of the first deleted one', async () => {
+        expect(await focusAfterDelete(['a', 'b', 'c', 'd'], ['b', 'c'])).toBe('d');
+    });
+
+    it('goes to the new last file when the last one is deleted', async () => {
+        expect(await focusAfterDelete(['a', 'b'], ['b'])).toBe('a');
+    });
+
+    it('goes to the list when no file is left', async () => {
+        expect(await focusAfterDelete(['a'], ['a'])).toBe('list');
+    });
+
+    it('goes to the last file of the page before when the only file on a page is deleted', async () => {
+        const { component, root } = mountWithTiles(['a', 'b']);
+        const earlier = contents([file('a'), file('b')]);
+        vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(earlier)));
+        component.applyContents(contents([file('c')]));
+        component.page = 2;
+
+        component.openDeleteDialog(file('c'));
+        await component.confirmDeleteFile();
+
+        expect(document.activeElement?.getAttribute('data-file-id')).toBe('b');
+        root.remove();
+    });
+
+    it('returns to the pressed button on cancel, also when that button never had focus', () => {
+        const { component, root } = mountWithTiles(['a', 'b']);
+        const opener = root.querySelectorAll('button')[1] as HTMLElement;
+
+        component.openDeleteDialog(file('a'), opener);
+        component.closeDeleteDialog();
+
+        expect(document.activeElement).toBe(opener);
+        root.remove();
+    });
+
+    it('returns to the file when its preview is closed', () => {
+        const { component, root } = mountWithTiles(['a', 'b']);
+
+        component.inspect(file('b'));
+        component.closePreview();
+
+        expect(component.inspected).toBeNull();
+        expect(document.activeElement?.getAttribute('data-file-id')).toBe('b');
+        root.remove();
+    });
+});

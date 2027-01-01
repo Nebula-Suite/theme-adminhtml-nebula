@@ -25,6 +25,7 @@ import { registerLegacyRowNav } from './components/legacy-row-nav';
 import { registerRecordManager } from './components/record-manager';
 import { installReloadArea } from './components/reload-area';
 import { installConfirmAction } from './components/confirm-action';
+import { installFocusUncover } from './components/focus-uncover';
 import { registerRecordSelector } from './components/record-selector';
 import { registerPostAction, restoreOrderCreatePosition } from './util/admin-post';
 import { registerReviewModal } from './components/review-modal';
@@ -107,6 +108,7 @@ installLegacyFormValidate();
 installReloadArea();
 // Core's confirm-then-go buttons (Create Order Cancel, Send Email, form Delete).
 installConfirmAction();
+installFocusUncover();
 installToast();
 installModal();
 installConfirm();

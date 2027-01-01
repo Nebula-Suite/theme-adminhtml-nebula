@@ -46,7 +46,7 @@
   max-width: 100%;
 }
 /* Phones: trim the content gutter so grids and cards use the full width. */
-@media (max-width: 640px) {
+@media (width < 640px) {
   .nebula-content {
     padding: var(--nebula-spacing-md);
   }
@@ -66,14 +66,23 @@
 /* Phones: match the trimmed .nebula-content gutter above. The bar bleeds out to
    the container edge with a negative margin, so a padding that no longer matches
    that gutter puts the bar's own text out of line with the cards under it. */
-@media (max-width: 640px) {
+@media (width < 640px) {
   .nebula-form-actions-bar {
     padding-inline: var(--nebula-spacing-md);
   }
 }
 .nebula-form-actions-right {
-  @apply flex shrink-0 items-center;
+  @apply flex flex-wrap items-center;
+  min-width: 0;
+  max-width: 100%;
   gap: var(--nebula-spacing-sm);
+}
+/* Keeps the buttons on the right when they take a line of their own. */
+@media (width >= 80rem) {
+  .nebula-form-actions-right {
+    justify-content: flex-end;
+    margin-left: auto;
+  }
 }
 .nebula-form-actions-divider {
   width: 1px;
@@ -148,7 +157,8 @@
   margin-right: 0;
 }
 .nebula-page-actions .page-actions-buttons {
-  @apply flex items-center ml-auto;
+  @apply flex flex-wrap items-center justify-end ml-auto;
+  min-width: 0;
   gap: var(--nebula-spacing-sm);
 }
 /* EAV form pages: form-shell spacing (toolbar is removed at layout level via nebula_eav_form handle) */
