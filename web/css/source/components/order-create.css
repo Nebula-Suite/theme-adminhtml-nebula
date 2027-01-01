@@ -390,6 +390,12 @@
     background: var(--nebula-primary-hover);
 }
 
+#submit_order_top_button[aria-disabled="true"],
+.nebula-order-summary__submit[aria-disabled="true"] {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
 .nebula-order-summary__note {
     margin: 0;
     text-align: center;

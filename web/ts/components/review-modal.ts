@@ -3,11 +3,9 @@
  *
  * The modal body is a native form that posts to the stock create controller
  * (`review/product/post`); this component owns only open/close state and a
- * pre-submit guard. Native `required` covers the text fields; the product is
- * chosen with a nested `nebulaSelection` picker whose single hidden
- * `product_id` input only exists once a product is picked, so the guard checks
- * for it explicitly (an empty product would otherwise post a review against
- * product 0).
+ * pre-submit guard. Native `required` covers the text fields; the product picker always
+ * posts a `product_id`, blank until a product is chosen, so the guard looks for a value
+ * (an empty product would otherwise post a review against product 0).
  */
 
 import { t } from '../i18n';
@@ -22,6 +20,7 @@ interface RatingDimension {
 interface ReviewModalConfig {
     postUrl?: string;
     ratings?: RatingDimension[];
+    open?: boolean;
 }
 
 interface ReviewModalState {
@@ -30,6 +29,7 @@ interface ReviewModalState {
     ratings: RatingDimension[];
     ratingValues: Record<number, number>;
     $refs: Record<string, HTMLElement>;
+    init(): void;
     open(): void;
     close(): void;
     setRating(ratingId: number, value: number): void;
@@ -41,7 +41,7 @@ interface ReviewModalState {
 export function registerReviewModal(): void {
     const install = (): void => {
         window.Alpine?.data('nebulaReviewModal', (config: ReviewModalConfig = {}) => ({
-            modalOpen: false,
+            modalOpen: config.open ?? false,
             postUrl: config.postUrl ?? '',
             ratings: config.ratings ?? [],
             // Pre-seed every dimension to 0 (unrated) so Alpine tracks the keys.
@@ -49,6 +49,14 @@ export function registerReviewModal(): void {
                 acc[r.id] = 0;
                 return acc;
             }, {}),
+
+            /** Drops `new_review` from the address, so a filter or reload does not reopen the modal. */
+            init(): void {
+                if (config.open) {
+                    const path = location.pathname.replace(/\/new_review\/1(?=\/|$)/, '');
+                    history.replaceState(history.state, '', path + location.search + location.hash);
+                }
+            },
 
             open(): void {
                 this.modalOpen = true;
@@ -78,8 +86,9 @@ export function registerReviewModal(): void {
 
             onSubmit(event: Event): void {
                 const form = this.$refs.reviewForm as HTMLFormElement | undefined;
-                const productInput = form?.querySelector<HTMLInputElement>('input[name="product_id"]');
-                if (!productInput || productInput.value === '') {
+                // The picker also renders a blank `product_id` ahead of the chosen one.
+                const productInputs = form?.querySelectorAll<HTMLInputElement>('input[name="product_id"]') ?? [];
+                if (![...productInputs].some((input) => input.value !== '')) {
                     event.preventDefault();
                     window.nebulaToast?.('warning', t('Select a product for this review.'));
                     return;

@@ -214,7 +214,7 @@
 .nebula-media-tree__label.is-active {
     background-color: color-mix(in srgb, var(--nebula-primary) 12%, transparent);
     font-weight: 500;
-    color: var(--nebula-link);
+    color: color-mix(in srgb, var(--nebula-link) 75%, var(--nebula-text-primary));
 }
 
 .nebula-media-tree__folder-icon {

@@ -26,17 +26,21 @@
 .action-primary,
 button.primary,
 button.action-primary {
-  /* Public API: set --btn-primary-surface to reskin without touching this rule */
+  /* Public API: set --btn-primary-surface to reskin without touching this rule.
+     The --_btn-custom-* values are invalid without an override, so their fallbacks apply. */
+  --_btn-custom-hover: color-mix(in srgb, var(--btn-primary-surface), white 18%);
+  --_btn-custom-text: contrast-color(var(--btn-primary-surface));
+  --_btn-custom-text-hover: contrast-color(var(--btn-primary-surface-hover, var(--_btn-custom-hover)));
   --_btn-primary-surface: var(--btn-primary-surface,
     var(--nebula-button-primary-gradient, var(--nebula-button-primary-bg)));
   --_btn-primary-surface-hover: var(--btn-primary-surface-hover,
     var(--nebula-button-primary-gradient-hover,
-      color-mix(in srgb, var(--_btn-primary-surface), white 18%)));
+      var(--_btn-custom-hover, var(--nebula-primary-fill-hover))));
 
   @apply border-none;
   background: var(--_btn-primary-surface);
-  color: white; /* fallback */
-  color: contrast-color(var(--_btn-primary-surface));
+  /* Not contrast-color(): it rejects a skin's gradient. */
+  color: var(--btn-primary-text, var(--_btn-custom-text, var(--nebula-on-primary)));
   box-shadow: var(--nebula-shadow-sm);
   border-radius: var(--nebula-radius-lg);
 }
@@ -44,8 +48,7 @@ button.action-primary {
 button.primary:hover,
 button.action-primary:hover {
   background: var(--_btn-primary-surface-hover);
-  color: white; /* fallback */
-  color: contrast-color(var(--_btn-primary-surface-hover));
+  color: var(--btn-primary-text, var(--_btn-custom-text-hover, var(--nebula-on-primary)));
   box-shadow: var(--nebula-shadow-md);
 }
 

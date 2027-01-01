@@ -13,7 +13,7 @@ import { createMediaGallery, type GalleryImage } from '../components/catalog/med
 
 function image(valueId: string | null, file: string): GalleryImage {
     return {
-        value_id: valueId, file, url: '', label: '', position: 0,
+        value_id: valueId, file, url: '', source_url: '', label: '', position: 0,
         disabled: false, removed: false, media_type: 'image', new: valueId === null,
         use_default: { inheritable: false, label: false, disabled: false },
     };

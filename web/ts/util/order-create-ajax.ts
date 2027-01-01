@@ -26,6 +26,7 @@
  */
 
 import { readOrderFormData } from './admin-post';
+import { holdOrderSubmit, ORDER_SAVE_TIMEOUT_MS, syncOrderSubmit } from './order-save-gate';
 
 /**
  * Regions replaced after a mutation, by id. Anything not listed is left alone.
@@ -81,7 +82,12 @@ function swapRegions(html: string): boolean {
         const next = incoming.getElementById(id);
         const current = document.getElementById(id);
         if (!next || !current) return;
+        const hadSubmitFocus = current.contains(document.activeElement)
+            && document.activeElement?.matches('button[type="submit"]');
         current.replaceWith(next);
+        if (hadSubmitFocus) {
+            next.querySelector<HTMLButtonElement>('button[type="submit"]')?.focus({ preventScroll: true });
+        }
         swapped += 1;
     });
 
@@ -108,6 +114,7 @@ export async function postOrderCreateAjax(
 
     const root = document.querySelector('.nebula-order-page') ?? document.body;
     root.classList.add(BUSY_CLASS);
+    const release = holdOrderSubmit();
 
     try {
         const body = new URLSearchParams({ form_key: readFormKey(), ...payload });
@@ -117,6 +124,7 @@ export async function postOrderCreateAjax(
             redirect: 'follow',
             credentials: 'same-origin',
             headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            signal: AbortSignal.timeout(ORDER_SAVE_TIMEOUT_MS),
         });
 
         if (!response.ok) {
@@ -131,12 +139,20 @@ export async function postOrderCreateAjax(
             return;
         }
 
+        syncOrderSubmit();
         document.dispatchEvent(new CustomEvent('nebula-order-updated'));
-    } catch {
+    } catch (error) {
+        // The server may still be working on it, and a second POST could add a product twice.
+        if (error instanceof DOMException && error.name === 'TimeoutError') {
+            window.location.reload();
+            return;
+        }
         // Offline, aborted, blocked: the mutation may or may not have applied, so
         // hand over to a real POST rather than guess.
         fallbackToPageLoad(url, payload);
     } finally {
-        root.classList.remove(BUSY_CLASS);
+        if (release() === 0) {
+            root.classList.remove(BUSY_CLASS);
+        }
     }
 }

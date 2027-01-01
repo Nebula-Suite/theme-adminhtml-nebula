@@ -547,14 +547,14 @@ body.dark .nebula-page-actions,
 
 /* Not the primary button: it carries `action-default` and `primary` together and
    gets its own contrast-color() surface from vendor/buttons.css. */
-body.dark .nebula-page-actions a,
-body.dark .nebula-page-actions a span,
+body.dark .nebula-page-actions a:not(.primary):not(.action-primary),
+body.dark .nebula-page-actions a:not(.primary):not(.action-primary) span,
 body.dark .nebula-page-actions .action-default:not(.primary):not(.action-primary),
 body.dark .nebula-page-actions .action-default:not(.primary):not(.action-primary) span,
 body.dark .nebula-page-actions .back,
 body.dark .nebula-page-actions .back span,
-.dark .nebula-page-actions a,
-.dark .nebula-page-actions a span,
+.dark .nebula-page-actions a:not(.primary):not(.action-primary),
+.dark .nebula-page-actions a:not(.primary):not(.action-primary) span,
 .dark .nebula-page-actions .action-default:not(.primary):not(.action-primary),
 .dark .nebula-page-actions .action-default:not(.primary):not(.action-primary) span,
 .dark .nebula-page-actions .back,

@@ -132,6 +132,12 @@ export function generate() {
         push('', '### Overridden in dark mode (`.dark`)', '', '| Token | Value |', '|---|---|');
         for (const d of dark) push(`| ${code(d.name)} | ${code(d.value)} |`);
     }
+    push('', '### Primary button overrides', '',
+        'For Magento\'s own `.action-primary` and `button.primary`. Unset by default.', '',
+        '| Variable | Sets |', '|---|---|',
+        '| `--btn-primary-surface` | The background, a colour or a gradient |',
+        '| `--btn-primary-surface-hover` | The background on hover |',
+        '| `--btn-primary-text` | The label colour. Needed with a gradient surface |');
     push('');
 
     // --- component classes, by defining source file ---

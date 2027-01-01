@@ -5,6 +5,7 @@
  * Message button that Nebula's button template drops. Posts to core's own save controller under
  * its `giftmessage[<order id>][...]` names, so core still validates and stores the message.
  */
+import { holdOrderSubmit, ORDER_SAVE_TIMEOUT_MS } from '../util/order-save-gate';
 
 export interface OrderGiftMessageConfig {
     saveUrl: string;
@@ -64,7 +65,10 @@ export function createOrderGiftMessage(config: OrderGiftMessageConfig): OrderGif
         status: '',
 
         async matchesStored(this: OrderGiftMessageState): Promise<boolean> {
-            const page = await fetch(window.location.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            const page = await fetch(window.location.href, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                signal: AbortSignal.timeout(ORDER_SAVE_TIMEOUT_MS),
+            });
             const stored = page.ok ? readStoredGiftMessage(await page.text()) : null;
             const same = (a: string, b: string): boolean => a.trim() === b.trim();
 
@@ -89,6 +93,7 @@ export function createOrderGiftMessage(config: OrderGiftMessageConfig): OrderGif
             });
 
             this.busy = true;
+            const release = holdOrderSubmit();
             try {
                 const resp = await fetch(config.saveUrl, {
                     method: 'POST',
@@ -97,6 +102,7 @@ export function createOrderGiftMessage(config: OrderGiftMessageConfig): OrderGif
                         'X-Requested-With': 'XMLHttpRequest',
                     },
                     body,
+                    signal: AbortSignal.timeout(ORDER_SAVE_TIMEOUT_MS),
                 });
                 this.failed = !resp.ok || !(await this.matchesStored());
                 this.status = this.failed ? config.failedMessage : config.savedMessage;
@@ -106,6 +112,7 @@ export function createOrderGiftMessage(config: OrderGiftMessageConfig): OrderGif
                 this.status = config.failedMessage;
             } finally {
                 this.busy = false;
+                release();
             }
         },
     };

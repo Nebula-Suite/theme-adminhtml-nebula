@@ -13,6 +13,12 @@ export interface GalleryImage {
     value_id: string | null;
     file: string;
     url: string;
+    /** The full size picture; `url` is a thumbnail once the image is saved. */
+    source_url: string;
+    /** Uploaded file that takes this saved image's place on save, keeping its gallery record. */
+    replacement?: string;
+    /** The file name an upload had before it was replaced, so its row stays the same row. */
+    row_key?: string;
     label: string;
     position: number;
     disabled: boolean;
@@ -96,6 +102,24 @@ export function serializeRoles(gallery: {
     return pairs;
 }
 
+/**
+ * The replacement files the gallery posts beside the images they replace.
+ *
+ * @param gallery The gallery's images and their post keys.
+ * @returns The pairs to post, none for an image that is removed.
+ */
+export function serializeReplacements(gallery: {
+    images: GalleryImage[];
+    postKey(img: GalleryImage): string;
+}): SerializedPair[] {
+    return gallery.images
+        .filter((img) => img.replacement && !img.removed)
+        .map((img) => ({
+            name: `product[media_gallery][images][${gallery.postKey(img)}][replacement]`,
+            value: img.replacement ?? '',
+        }));
+}
+
 export function createMediaGallery(config: MediaGalleryConfig = {}) {
     return {
         images: (config.images ?? []).slice(),
@@ -109,9 +133,9 @@ export function createMediaGallery(config: MediaGalleryConfig = {}) {
         formKey: config.formKey ?? '',
         uploadDragging: false,
 
-        init(this: Parameters<typeof serializeRoles>[0]): void {
+        init(this: Parameters<typeof serializeRoles>[0] & Parameters<typeof serializeReplacements>[0]): void {
             const store = window.Alpine?.store('nebulaModels') as NebulaModelStore | undefined;
-            store?.register(MODEL_KEY, { serialize: () => serializeRoles(this) });
+            store?.register(MODEL_KEY, { serialize: () => [...serializeRoles(this), ...serializeReplacements(this)] });
         },
 
         destroy(): void {
@@ -164,6 +188,16 @@ export function createMediaGallery(config: MediaGalleryConfig = {}) {
          */
         postKey(img: GalleryImage): string {
             return img.value_id ? `v${img.value_id}` : `n${this.images.indexOf(img)}`;
+        },
+
+        /**
+         * The key of an image's row. It follows the image through a reorder and a replaced file.
+         *
+         * @param img The gallery image.
+         * @returns A key unique among the gallery's images.
+         */
+        rowKey(img: GalleryImage): string {
+            return img.value_id ? `v${img.value_id}` : img.row_key ?? img.file;
         },
 
         startDrag(index: number, event: DragEvent): void {
@@ -244,6 +278,7 @@ export function createMediaGallery(config: MediaGalleryConfig = {}) {
                         value_id: null,
                         file: result.file,
                         url: result.url,
+                        source_url: result.url,
                         label: '',
                         position: this.images.length + 1,
                         disabled: false,
@@ -266,6 +301,29 @@ export function createMediaGallery(config: MediaGalleryConfig = {}) {
                 console.error('Upload failed:', e);
                 window.nebulaToast?.('error', 'Upload failed. Check console for details.');
             }
+        },
+
+        /**
+         * Shows another picture on an image's row and saves it in that image's place.
+         *
+         * A saved image keeps its file and gallery record until the product is saved, so its roles keep
+         * matching. An image uploaded in this session has no record yet and takes the new file itself.
+         *
+         * @param img The gallery image.
+         * @param picture The uploaded file and its full size URL, as the upload endpoint answers them.
+         */
+        replaceImage(img: GalleryImage, picture: { file: string; url: string }): void {
+            if (img.value_id) {
+                img.replacement = picture.file;
+            } else {
+                img.row_key ??= img.file;
+                for (const property of Object.values(ROLE_PROPERTY)) {
+                    if (this[property] === img.file) this[property] = picture.file;
+                }
+                img.file = picture.file;
+            }
+            img.url = picture.url;
+            img.source_url = picture.url;
         },
 
         removeImage(index: number): void {

@@ -590,7 +590,8 @@
 
 .nebula-legacy-embed .action-default.primary:hover,
 .nebula-legacy-embed .action-default.save:hover {
-    background: var(--nebula-primary-hover, var(--nebula-primary));
+    background: var(--nebula-button-primary-gradient-hover, var(--nebula-primary-fill-hover));
+    color: var(--nebula-on-primary);
 }
 
 .nebula-legacy-embed .action-default:disabled {

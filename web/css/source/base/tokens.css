@@ -108,8 +108,9 @@
    */
   --nebula-on-primary: #ffffff;
 
-  /* Defaults for the base fills (--nebula-color-warning #f59e0b, --nebula-color-error-solid
-     #dc2626); SkinLoader computes both from the skin's own fills. */
+  /* Defaults for the base status fills below; SkinLoader computes them from the skin's own. */
+  --nebula-on-success: #111827;
+  --nebula-on-info: #111827;
   --nebula-on-warning: #111827;
   --nebula-on-error: #ffffff;
 
