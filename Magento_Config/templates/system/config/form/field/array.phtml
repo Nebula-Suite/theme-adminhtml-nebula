@@ -39,8 +39,7 @@ $configJson = json_encode($config);
     class="nebula-config-array nebula-config-value w-full"
     data-nebula-field-array-config="<?= $escaper->escapeHtmlAttr((string) $configJson) ?>"
      x-data="nebulaFieldArray(JSON.parse($el.dataset.nebulaFieldArrayConfig || '{}'))"
-    x-on:nebula-array-disabled-changed="onExternalDisabledChange($event)"
-     x-init="init()">
+    x-on:nebula-array-disabled-changed="onExternalDisabledChange($event)">
     <div class="admin__control-table-wrapper overflow-x-auto rounded-lg border border-gray-200 bg-white">
         <table class="admin__control-table w-full table-fixed text-sm">
             <thead>
