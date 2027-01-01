@@ -201,6 +201,22 @@ describe('validateField (DOM)', () => {
         expect(input.classList.contains('nebula-field-error')).toBe(false);
         expect(wrap.querySelector('.nebula-field-error-msg')).toBeNull();
     });
+
+    it('ties the message to the field, next to its own description, and unties it again', () => {
+        document.body.innerHTML = '<div><input data-validate="required" aria-describedby="hint"></div>';
+        const input = document.querySelector('input')!;
+
+        validateField(input);
+        validateField(input);
+        const message = document.querySelector('.nebula-field-error-msg')!;
+        expect(input.getAttribute('aria-invalid')).toBe('true');
+        expect(input.getAttribute('aria-describedby')).toBe(`hint ${message.id}`);
+
+        input.value = 'OK';
+        validateField(input);
+        expect(input.hasAttribute('aria-invalid')).toBe(false);
+        expect(input.getAttribute('aria-describedby')).toBe('hint');
+    });
 });
 
 describe('validateForm (DOM)', () => {

@@ -55,6 +55,16 @@ describe('nebulaField_date serialize', () => {
         expect(field.serialize()).toEqual([{ name: 'dob', value: '3/4/1950' }]);
     });
 
+    it.each([
+        ['M/d/y', '8/01/2026'],
+        ['dd-MM-y', '01-08-2026'],
+        ['y/M/d', '2026/8/01'],
+    ])('posts the pattern %s as core\'s form component does', (datePattern, value) => {
+        const field = make({ fieldName: 'd', value: '2026-08-01', locale: 'en-US', datePattern });
+
+        expect(field.serialize()).toEqual([{ name: 'd', value }]);
+    });
+
     it('does not shift the day when the runtime timezone is behind UTC', () => {
         // Parsed as a local date rather than UTC midnight; a UTC parse would
         // format as the 31st in any western timezone.

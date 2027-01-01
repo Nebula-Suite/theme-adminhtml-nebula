@@ -113,20 +113,43 @@ const getMessage = (ruleName: string, label: string, param: string | null): stri
     return msg.replace('{label}', label).replace('{param}', param ?? '');
 };
 
+let errorCount = 0;
+
+/**
+ * Takes the message away, with the link from the field to it.
+ *
+ * @param {HTMLElement} field
+ * @returns {void}
+ */
 const clearFieldError = (field: HTMLElement): void => {
     field.classList.remove(ERROR_CLASS);
+    field.removeAttribute('aria-invalid');
     const existing = field.parentNode?.querySelector('.nebula-field-error-msg');
-    if (existing) existing.remove();
+    if (!existing) return;
+    const describedBy = (field.getAttribute('aria-describedby') ?? '').split(/\s+/).filter((id) => id && id !== existing.id);
+    if (describedBy.length) field.setAttribute('aria-describedby', describedBy.join(' '));
+    else field.removeAttribute('aria-describedby');
+    existing.remove();
 };
 
+/**
+ * Shows the message under the field and ties it to the field for assistive technology.
+ *
+ * @param {HTMLElement} field
+ * @param {string} message
+ * @returns {void}
+ */
 const setFieldError = (field: HTMLElement, message: string): void => {
+    clearFieldError(field);
     field.classList.add(ERROR_CLASS);
     const msgEl = document.createElement('div');
+    msgEl.id = `nebula-field-error-${++errorCount}`;
     msgEl.className = 'nebula-field-error-msg';
     msgEl.textContent = message;
-    const existing = field.parentNode?.querySelector('.nebula-field-error-msg');
-    if (existing) existing.remove();
     field.parentNode?.appendChild(msgEl);
+    // A group of choices has no invalid state of its own; the message still describes it.
+    if (field.matches('input, select, textarea')) field.setAttribute('aria-invalid', 'true');
+    field.setAttribute('aria-describedby', `${field.getAttribute('aria-describedby') ?? ''} ${msgEl.id}`.trim());
 };
 
 const readFieldValue = (field: HTMLElement): string => {

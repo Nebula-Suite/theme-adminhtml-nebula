@@ -34,6 +34,24 @@ function localDateFromIso(iso: string): Date | null {
     return Number.isNaN(date.getTime()) ? null : date;
 }
 
+/**
+ * Write a date in an ICU pattern the way core's form component does: the day always has two digits.
+ *
+ * @param {Date} date
+ * @param {string} pattern Holds only `y`, `M`, `d` and separators.
+ * @returns {string}
+ */
+function formatByPattern(date: Date, pattern: string): string {
+    const month = String(date.getMonth() + 1);
+
+    return pattern.replace(/y+|M+|d+/g, (token) => {
+        if (token[0] === 'y') {
+            return String(date.getFullYear()).padStart(4, '0');
+        }
+        return token[0] === 'd' ? String(date.getDate()).padStart(2, '0') : month.padStart(token.length, '0');
+    });
+}
+
 export function registerDateField(): void {
     document.addEventListener('alpine:init', () => {
         window.Alpine.data('nebulaField_date', (config: NebulaFieldConfig = {}) => {
@@ -54,6 +72,9 @@ export function registerDateField(): void {
                     if (!parsed) {
                         // Not an ISO date — pass it through rather than guess.
                         return [{ name: this.fieldName, value: String(raw) }];
+                    }
+                    if (typeof config.datePattern === 'string') {
+                        return [{ name: this.fieldName, value: formatByPattern(parsed, config.datePattern) }];
                     }
                     const formatted = new Intl.DateTimeFormat(locale, {
                         year: 'numeric',
