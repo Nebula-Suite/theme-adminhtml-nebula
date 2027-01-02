@@ -32,6 +32,8 @@ interface ConfirmAction {
      * deleted, a source assigned to a stock is not deleted).
      */
     confirm?: string | undefined;
+    /** The controller answers with a file, so the page stays. */
+    download?: boolean | undefined;
 }
 
 /**
@@ -111,6 +113,7 @@ interface GridState {
         additional?: AdditionalField[],
         namespace?: string,
         confirm?: string,
+        download?: boolean,
     ): void;
     executeMassAction(): void;
     submitMassAction(
@@ -118,6 +121,7 @@ interface GridState {
         field: string,
         values: Record<string, string>,
         namespace?: string,
+        download?: boolean,
     ): void;
     postRowAction(url: string, confirmLabel?: string, actionLabel?: string): Promise<void>;
     confirmRowAction(url: string, confirmLabel: string, actionLabel?: string): Promise<void>;
@@ -575,9 +579,14 @@ export function createGrid(config: GridConfig): GridState {
             additional?: AdditionalField[],
             namespace?: string,
             confirm?: string,
+            download?: boolean,
         ): void {
             if (this.selected.length === 0) return;
             const add = Array.isArray(additional) ? additional : [];
+            if (download && !confirm && add.length === 0) {
+                this.submitMassAction(url, field ?? 'ids', {}, namespace, true);
+                return;
+            }
             // Seed a value per additional field (default: first option) so the
             // POST always carries a value even if the admin never opens the select.
             const values: Record<string, string> = {};
@@ -591,6 +600,7 @@ export function createGrid(config: GridConfig): GridState {
                 field: field ?? 'ids',
                 additional: add,
                 values,
+                ...(download ? { download } : {}),
                 // Only set namespace when provided — exactOptionalPropertyTypes
                 // forbids assigning `undefined` to the optional `namespace`.
                 ...(namespace !== undefined ? { namespace } : {}),
@@ -608,6 +618,7 @@ export function createGrid(config: GridConfig): GridState {
                 this.confirmAction.field,
                 this.confirmAction.values,
                 this.confirmAction.namespace,
+                this.confirmAction.download,
             );
             this.confirmAction = null;
         },
@@ -618,6 +629,7 @@ export function createGrid(config: GridConfig): GridState {
             field: string,
             values: Record<string, string>,
             namespace?: string,
+            download?: boolean,
         ): void {
             if (this.selected.length === 0) return;
 
@@ -627,7 +639,8 @@ export function createGrid(config: GridConfig): GridState {
                 this.selectAllMatching = false;
             }
 
-            this.loading = true;
+            // A file answer leaves this page open, so nothing would ever clear the state.
+            this.loading = !download;
 
             try {
                 const form = document.createElement('form');
@@ -721,6 +734,9 @@ export function createGrid(config: GridConfig): GridState {
 
                 document.body.appendChild(form);
                 form.submit();
+                if (download) {
+                    form.remove();
+                }
             } catch (e) {
                 // eslint-disable-next-line no-console
                 console.error('Mass action error:', e);

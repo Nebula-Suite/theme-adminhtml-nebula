@@ -861,6 +861,63 @@ describe('whole-collection selection changes', () => {
     });
 });
 
+describe('mass actions that answer with a file', () => {
+    let submit: ReturnType<typeof vi.spyOn>;
+    let posted: Record<string, string[]>;
+
+    beforeEach(() => {
+        document.body.innerHTML = '';
+        posted = {};
+        submit = vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(function (this: HTMLFormElement) {
+            this.querySelectorAll('input').forEach((input) => {
+                (posted[input.name] ??= []).push(input.value);
+            });
+        });
+    });
+
+    afterEach(() => {
+        submit.mockRestore();
+    });
+
+    it('submits at once, leaves the page usable and keeps the selection', () => {
+        const grid = createGrid({ formKey: 'fk' });
+        grid.selected = ['4', '5'];
+
+        grid.confirmMassAction('/admin/print', 'Print', 'selected', [], 'sales_order_grid', '', true);
+
+        expect(grid.confirmAction).toBeNull();
+        expect(posted['selected[]']).toEqual(['4', '5']);
+        expect(posted.namespace).toEqual(['sales_order_grid']);
+        expect(grid.loading).toBe(false);
+        expect(grid.selected).toEqual(['4', '5']);
+        expect(document.querySelector('form')).toBeNull();
+    });
+
+    it('still asks when the definition declares a confirm message', () => {
+        const grid = createGrid({ formKey: 'fk' });
+        grid.selected = ['4'];
+
+        grid.confirmMassAction('/admin/print', 'Print', 'selected', [], '', 'Print now?', true);
+        expect(submit).not.toHaveBeenCalled();
+
+        grid.executeMassAction();
+        expect(submit).toHaveBeenCalledOnce();
+        expect(grid.loading).toBe(false);
+    });
+
+    it('keeps asking and keeps the loading state for every other action', () => {
+        const grid = createGrid({ formKey: 'fk' });
+        grid.selected = ['4'];
+
+        grid.confirmMassAction('/admin/massDelete', 'Delete', 'ids', [], '', '', false);
+        expect(submit).not.toHaveBeenCalled();
+
+        grid.executeMassAction();
+        expect(submit).toHaveBeenCalledOnce();
+        expect(grid.loading).toBe(true);
+    });
+});
+
 describe('warnOnRaggedTable', () => {
     afterEach(() => vi.restoreAllMocks());
 
