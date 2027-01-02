@@ -3,7 +3,6 @@
     <body>
         <referenceBlock name="dashboard">
             <arguments>
-                <argument name="header_date" xsi:type="object">Nebula\Theme\ViewModel\HeaderDate</argument>
                 <argument name="lifetime_sales" xsi:type="object">Nebula\Theme\ViewModel\Dashboard\LifetimeSales</argument>
             </arguments>
         </referenceBlock>

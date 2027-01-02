@@ -6,23 +6,12 @@
  * variables via semantic classes defined in dashboard-widgets.css.
  *
  * @var \Magento\Backend\Block\Template $block
- * @var \Nebula\Theme\ViewModel\HeaderDate $headerDate
  */
 
 $objectManager = \Magento\Framework\App\ObjectManager::getInstance();
 $authSession = $objectManager->get(\Magento\Backend\Model\Auth\Session::class);
 $user = $authSession->getUser();
 $firstName = $user ? $user->getFirstName() : '';
-
-$headerDate = $block->getData('header_date');
-$hour = $headerDate->hour();
-if ($hour < 12) {
-    $greeting = __('Good morning');
-} elseif ($hour < 18) {
-    $greeting = __('Good afternoon');
-} else {
-    $greeting = __('Good evening');
-}
 ?>
 <?php
 $canSeeSales = $block->getAuthorization()->isAllowed(\Nebula\Theme\ViewModel\Dashboard\KpiTiles::ACL_SALES);
@@ -37,7 +26,7 @@ $lifetimeSales = $lifetimeSalesCard instanceof \Nebula\Theme\ViewModel\Dashboard
     <!-- Welcome row: greeting (left ~40%) + Lifetime Sales feature card (right ~60%) -->
     <div class="nebula-dashboard-welcome">
         <div class="nebula-dashboard-welcome__intro">
-            <h2 class="nebula-dashboard-welcome__greeting"><?= $block->escapeHtml($greeting) ?>, <?= $block->escapeHtml($firstName) ?></h2>
+            <h2 class="nebula-dashboard-welcome__greeting"><?= $block->escapeHtml(__('Good day')) ?>, <?= $block->escapeHtml($firstName) ?></h2>
             <p class="nebula-dashboard-welcome__sub"><?= $block->escapeHtml(__('Here\'s what\'s happening with your store today.')) ?></p>
         </div>
         <?php if ($lifetimeSales): ?>
